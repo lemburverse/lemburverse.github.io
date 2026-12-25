@@ -251,9 +251,9 @@ function showLogin(msg){document.body.classList.add('gate');['start','mis','kita
   $('lMasuk').onclick=()=>{const nama=$('lNama').value.trim().replace(/\s+/g,' '),kelas=$('lKelas').value.trim().toUpperCase(),absen=$('lAbsen').value.trim(),kode=($('lKode').value.trim().toUpperCase()||'UMUM');
    if(nama.length<3)return showLoginErr('Tulis nama lengkapmu dulu (minimal 3 huruf).');if(!kelas)return showLoginErr('Tulis kelasmu dulu, misalnya 9A.');
    const id=profId(kode,kelas,nama);loadProfile(id,{name:nama,kelas,absen,kode});save();masukSiswa()};
-  [$('lNama'),$('lKelas'),$('lAbsen'),$('lKode')].forEach(i=>i.onkeydown=e=>e.key==='Enter'&&$('lMasuk').click())}
+  [$('lNama'),$('lKelas'),$('lAbsen'),$('lKode')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('lMasuk').click()})}
  else{$('gMasuk').onclick=()=>{const kode=$('gKode').value.trim().toUpperCase(),pin=$('gPin').value.trim();if(!kode)return showLoginErr('Isi kode kelas dulu (ketik * untuk melihat semua kelas).');openGuru(kode,pin)};
-  [$('gKode'),$('gPin')].forEach(i=>i.onkeydown=e=>e.key==='Enter'&&$('gMasuk').click())}}
+  [$('gKode'),$('gPin')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('gMasuk').click()})}}
 function showLoginErr(m){showLogin(m)}
 function masukSiswa(){document.body.classList.remove('gate');$('login').classList.remove('on');hud();drawPv();cekLencana();
  if(!S.started){$('pvName').textContent=S.name;swatch($('swIket'),IKET,'iket');swatch($('swBaju'),BAJU,'baju');$('start').classList.add('on');drawPv()}
@@ -498,7 +498,7 @@ function renderTask(){
  if(t.t==='graph'){plot(a?M.graph:null)}
  if(a)return;
  if(t.t==='mc')c.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>answer(b.dataset.k==='0',+b.dataset.k));
- if(t.t==='num'){const go=()=>{const v=num($('ans').value),f=$('fb');if(isNaN(v)){f.className='fb bad';f.textContent='Isi dengan angka dulu, ya.';return}answer(v===t.ans,$('ans').value)};bindPad(c,go);$('ans').onkeydown=e=>e.key==='Enter'&&go();if(matchMedia('(pointer:fine)').matches){$('ans').inputMode='decimal';$('ans').focus()}}
+ if(t.t==='num'){const go=()=>{const v=num($('ans').value),f=$('fb');if(isNaN(v)){f.className='fb bad';f.textContent='Isi dengan angka dulu, ya.';return}answer(v===t.ans,$('ans').value)};bindPad(c,go);$('ans').onkeydown=e=>{if(e.key==='Enter')go()};if(matchMedia('(pointer:fine)').matches){$('ans').inputMode='decimal';$('ans').focus()}}
  if(t.t==='ord')$('ordBox').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===M.ordSel.length){M.ordSel.push(k);b.disabled=true;b.style.background='#dff3e0';b.textContent=(k+1)+'. '+b.textContent;if(M.ordSel.length===t.items.length)answer(true,M.ordSel)}else answer(false,k)});
  if(t.t==='graph'){bindPad(c,()=>{});if(matchMedia('(pointer:fine)').matches)c.querySelectorAll('input').forEach(i=>i.inputMode='numeric');
   $('ok').onclick=()=>{const g=M.graph,v=['g1','g2','g3','g4'].map(i=>num($(i).value));if(v.some(isNaN)){$('fb').className='fb bad';$('fb').textContent='Isi keempat kotak dulu, ya.';return}
@@ -557,7 +557,7 @@ function renderArena(){const q=A.qs[A.i],c=$('misCard'),a=A.ans[A.i],last=A.i===
  const go=()=>{const sx=$('ax').value,sy=$('ay').value,vx=num(sx),vy=num(sy),f=$('fb');
   if(isNaN(vx)||isNaN(vy)){f.className='fb bad';f.textContent='Isi kedua kotak dengan angka dulu, ya.';return}
   const ok=vx===q.x&&vy===q.y;A.ans[A.i]={ok,sx,sy};angklung(ok?[784,1047]:[330,262]);renderArena()};
- bindPad(c,go);[$('ax'),$('ay')].forEach(i=>i.onkeydown=e=>e.key==='Enter'&&go());if(matchMedia('(pointer:fine)').matches){$('ax').inputMode='decimal';$('ay').inputMode='decimal';$('ax').focus()}}
+ bindPad(c,go);[$('ax'),$('ay')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});if(matchMedia('(pointer:fine)').matches){$('ax').inputMode='decimal';$('ay').inputMode='decimal';$('ax').focus()}}
 function finishArena(){const benar=A.ans.filter(x=>x&&x.ok).length,sc=benar*20,ar=S.arena=S.arena||{best:0,last:0,tries:0};
  if(!A.done){A.done=true;const firstPass=sc>=75&&!S.done.arena;ar.tries++;ar.last=sc;ar.best=Math.max(ar.best,sc);A.gain=firstPass?150:Math.round(sc/5);if(sc>=75)S.done.arena=true;S.xp+=A.gain;save();hud();angklung(sc>=75?[523,659,784,1047,1319]:[523,494,440]);cekLencana()}
  $('misCard').innerHTML=`<h2>${sc>=75?'🏆 Selamat, Jawara!':'💪 Terus Berlatih!'}</h2><div class="story" style="text-align:center"><div class="small">Nilai Arena Jawara</div><div style="font-size:64px;font-weight:800;line-height:1;color:${sc>=75?'var(--hijau)':'var(--merah)'}">${sc}</div><div class="small">Benar ${benar} dari ${A.qs.length} soal • KKTP 75</div></div>
