@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo Lemburverse: Jawara SPLDV">
+  <defs>
+    <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd98a"/>
+      <stop offset="0.55" stop-color="#fff1c9"/>
+      <stop offset="1" stop-color="#dff0c6"/>
+    </linearGradient>
+    <clipPath id="isi"><circle cx="256" cy="256" r="172"/></clipPath>
+    <path id="atas" d="M 66 256 A 190 190 0 0 1 446 256"/>
+    <path id="bawah" d="M 58 256 A 198 198 0 0 0 454 256"/>
+  </defs>
+
+  <!-- cincin luar -->
+  <circle cx="256" cy="256" r="250" fill="#3e2a1e"/>
+  <circle cx="256" cy="256" r="238" fill="none" stroke="#f4b400" stroke-width="6"/>
+  <circle cx="256" cy="256" r="180" fill="#f4b400"/>
+
+  <!-- pemandangan lembur -->
+  <g clip-path="url(#isi)">
+    <rect x="70" y="70" width="372" height="372" fill="url(#langit)"/>
+    <circle cx="352" cy="172" r="40" fill="#ffb300" opacity=".9"/>
+    <!-- gunung -->
+    <path d="M70 300 L170 196 L250 268 L330 186 L442 300 Z" fill="#6f9a52"/>
+    <path d="M170 196 L190 217 L176 214 L164 222 L150 216 Z M330 186 L352 209 L336 205 L322 214 L309 208 Z" fill="#e8f0dc"/>
+    <!-- sawah berundak -->
+    <rect x="70" y="300" width="372" height="150" fill="#7cb342"/>
+    <path d="M70 318 Q256 300 442 318 L442 336 Q256 318 70 336 Z" fill="#9ccc65"/>
+    <path d="M70 352 Q256 334 442 352 L442 370 Q256 352 70 370 Z" fill="#aed581"/>
+    <path d="M70 386 Q256 368 442 386 L442 404 Q256 386 70 404 Z" fill="#9ccc65"/>
+    <!-- dua garis SPLDV yang berpotongan -->
+    <line x1="92" y1="216" x2="420" y2="84" stroke="#c0392b" stroke-width="9" stroke-linecap="round"/>
+    <line x1="100" y1="82" x2="412" y2="218" stroke="#1f6f8b" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="256" cy="150" r="15" fill="#fff8ea" stroke="#3e2a1e" stroke-width="5"/>
+    <circle cx="256" cy="150" r="6" fill="#f4b400"/>
+    <!-- leuit (lumbung padi) -->
+    <g transform="translate(256 300)">
+      <rect x="-34" y="-8" width="8" height="34" fill="#5d4037"/>
+      <rect x="26" y="-8" width="8" height="34" fill="#5d4037"/>
+      <rect x="-48" y="-14" width="96" height="10" rx="3" fill="#6d4c41"/>
+      <rect x="-40" y="-62" width="80" height="50" fill="#d7a86e"/>
+      <path d="M-40 -50 H40 M-40 -38 H40 M-40 -26 H40" stroke="#b8864f" stroke-width="3"/>
+      <rect x="-10" y="-52" width="20" height="30" fill="#8d5a2b"/>
+      <path d="M-70 -56 L0 -118 L70 -56 Q0 -66 -70 -56 Z" fill="#3e2a1e"/>
+      <path d="M-70 -56 L-84 -50 M70 -56 L84 -50" stroke="#3e2a1e" stroke-width="8" stroke-linecap="round"/>
+    </g>
+  </g>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#3e2a1e" stroke-width="6"/>
+
+  <!-- tulisan melingkar -->
+  <text font-family="'Baloo 2','Arial Black','Arial',sans-serif" font-weight="800" font-size="46" fill="#ffd54f" letter-spacing="5">
+    <textPath href="#atas" startOffset="50%" text-anchor="middle">LEMBURVERSE</textPath>
+  </text>
+  <text font-family="'Baloo 2','Arial Black','Arial',sans-serif" font-weight="800" font-size="30" fill="#fff8ea" letter-spacing="6">
+    <textPath href="#bawah" startOffset="50%" text-anchor="middle" dominant-baseline="hanging">JAWARA SPLDV</textPath>
+  </text>
+  <!-- bintang hias -->
+  <g fill="#f4b400">
+    <path d="M40 256 l8 -8 l8 8 l-8 8 Z"/>
+    <path d="M456 256 l8 -8 l8 8 l-8 8 Z"/>
+  </g>
+</svg>

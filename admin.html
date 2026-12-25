@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin Lisensi — Lemburverse</title>
+<link rel="icon" href="logo-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1d12;--paper:#fff8ea;--hijau:#2e7d32;--tanah:#8d5a2b;--emas:#f4b400;--merah:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:#1d3b2a;color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif}
+header{display:flex;gap:12px;align-items:center;justify-content:center;padding:18px 14px 6px;color:#fff}
+header img{width:56px;height:56px}header h1{margin:0;font-size:26px;line-height:1.1}header small{display:block;font-weight:500;opacity:.85;font-size:14px}
+main{max-width:860px;margin:0 auto;padding:10px 14px 40px}
+.card{background:var(--paper);border:4px solid var(--tanah);border-radius:18px;padding:16px 18px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:21px}
+label{display:block;font-weight:700;margin-top:8px}
+input,select,textarea{width:100%;font:inherit;padding:9px 11px;border:2px solid #d6c3a0;border-radius:10px;background:#fff}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--hijau);color:#fff;text-decoration:none}
+button.alt{background:var(--emas);color:var(--ink)}button.ghost,.btn.ghost{background:#fff;color:var(--ink);border:2px solid #d6c3a0}
+.btn.wa{background:#25d366;color:#08331a}
+button:disabled{opacity:.6;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.fb{margin-top:10px;padding:8px 12px;border-radius:10px;display:none}.fb.bad{display:block;background:#fde2df;color:#7a1d12}.fb.good{display:block;background:#dff3e0;color:#1b5e20}
+.kode{font-size:30px;font-weight:800;letter-spacing:2px;color:var(--hijau);text-align:center;background:#fff;border:3px dashed var(--emas);border-radius:12px;padding:6px;margin:8px 0;user-select:all}
+textarea{min-height:190px;font-size:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid #e6d6b6;text-align:left;vertical-align:top}
+.tbl th{background:#f1e4c8}.st{font-weight:800;white-space:nowrap}.st.on{color:var(--hijau)}.st.off{color:var(--merah)}
+.tblwrap{overflow-x:auto}
+.small{font-size:14px;opacity:.85}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><img src="logo-192.png" alt=""><h1>Admin Lisensi<small>Lemburverse: Jawara SPLDV</small></h1></header>
+<main>
+<section class="card" id="kMasuk">
+ <h2>🔐 Masuk Admin</h2>
+ <p class="small">Halaman ini hanya untuk pemilik Lemburverse. Jangan bagikan link dan PIN admin.</p>
+ <label for="aPin">PIN admin</label><input id="aPin" type="password" inputmode="numeric" autocomplete="current-password">
+ <div class="row"><button id="aMasuk">Masuk</button></div><div class="fb" id="aFb"></div>
+</section>
+
+<div id="panel" class="hide">
+<section class="card">
+ <h2>➕ Buat kode lisensi untuk pembeli</h2>
+ <div class="grid2">
+  <div><label for="bNama">Nama pembeli / sekolah</label><input id="bNama" maxlength="80" placeholder="contoh: Bu Rina, SMPN 1 Padalarang"></div>
+  <div><label for="bWa">No. WhatsApp pembeli</label><input id="bWa" inputmode="tel" maxlength="20" placeholder="contoh: 081234567890"></div>
+  <div><label for="bPaket">Paket</label><select id="bPaket"><option value="3bulan">Lisensi Guru — 3 bulan (Rp59.000)</option><option value="semester">Lisensi Guru — 1 semester / 6 bulan (Rp99.000)</option><option value="sekolah">Lisensi Sekolah — 1 tahun (Rp349.000)</option></select></div>
+  <div><label for="bCat">Catatan (opsional)</label><input id="bCat" maxlength="200" placeholder="contoh: sudah transfer 26/12"></div>
+ </div>
+ <div class="row"><button id="bBuat">Buat Kode Lisensi</button></div><div class="fb" id="bFb"></div>
+ <div id="hasil" class="hide">
+  <div class="kode" id="hKode"></div>
+  <p class="small" id="hInfo" style="text-align:center"></p>
+  <label for="hPesan">Pesan untuk pembeli (bisa diedit)</label><textarea id="hPesan"></textarea>
+  <div class="row"><button class="alt" id="hSalin">📋 Salin pesan</button><a class="btn wa" id="hWa" target="_blank" rel="noopener">💬 Kirim lewat WhatsApp</a></div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>📋 Daftar lisensi</h2>
+ <div class="row" style="margin-top:0"><button class="ghost" id="dMuat">🔄 Muat ulang</button><input id="dCari" placeholder="cari nama / kode…" style="flex:1;min-width:160px"></div>
+ <div class="tblwrap"><table class="tbl"><thead><tr><th>Kode</th><th>Pembeli</th><th>Paket</th><th>Berlaku sampai</th><th>Status</th><th></th></tr></thead><tbody id="dBody"><tr><td colspan="6">Memuat…</td></tr></tbody></table></div>
+ <div class="fb" id="dFb"></div>
+</section>
+
+<section class="card">
+ <h2>⚙️ Ganti PIN admin</h2>
+ <div class="grid2"><div><label for="gBaru">PIN admin baru (6–10 angka)</label><input id="gBaru" type="password" inputmode="numeric" maxlength="10" autocomplete="new-password"></div><div><label for="gBaru2">Ulangi PIN baru</label><input id="gBaru2" type="password" inputmode="numeric" maxlength="10" autocomplete="new-password"></div></div>
+ <div class="row"><button class="ghost" id="gGanti">Ganti PIN</button><button class="ghost" id="keluar">🚪 Keluar</button></div><div class="fb" id="gFb"></div>
+</section>
+</div>
+</main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzKF-c4YbzFrlGYKZr7l6cJew5kDwQ-ou9X3Rcmb9a1NmnvCqsVU3Qgxtb9PxWlTszKFw/exec';
+const TEMPLATE_ID='1XkIX1bcwBKI8Mo3c0M45SBJIWqY-jSlFTZ8Xa2X_GW8';
+const BASE='https://meyfanurisnaeni5-commits.github.io/lemburverse/';
+const NAMA_PAKET={'3bulan':'Lisensi Guru 3 bulan','semester':'Lisensi Guru 1 semester','sekolah':'Lisensi Sekolah 1 tahun'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+let PIN='',DATA=[];
+const post=async d=>(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})).json();
+const pesan=(fb,t,ok)=>{fb.className='fb '+(ok?'good':'bad');fb.textContent=t};
+const sibuk=(b,t)=>{b.dataset.t=b.dataset.t||b.textContent;b.disabled=!!t;b.textContent=t||b.dataset.t};
+const waNo=n=>{n=String(n||'').replace(/\D/g,'');if(n.startsWith('0'))n='62'+n.slice(1);return n};
+function teksPesan(r,nama){return `Assalamu'alaikum ${nama}, terima kasih sudah membeli ${NAMA_PAKET[r.paket]||'lisensi'} Lemburverse: Jawara SPLDV 🎉
+
+🔑 Kode lisensi: ${r.kode}
+📅 Berlaku sampai: ${tgl(r.sampai)}
+
+Cara memasang (sekali saja, tanpa coding):
+1. Buat salinan Google Sheet Lemburverse:
+https://docs.google.com/spreadsheets/d/${TEMPLATE_ID}/copy
+2. Ikuti panduan bergambar untuk mengaktifkan server:
+${BASE}panduan.html
+3. Buka game ${BASE}game.html → tab Guru → Sambungkan Sheet sekolah → tempel URL → Buat Kelas.
+4. Di dasbor guru, buka tab Info Kelas → masukkan kode lisensi di atas → Aktifkan.
+
+Kalau ada kendala, silakan balas pesan ini. Selamat mengajar! 🙏`}
+async function masuk(){const b=$('aMasuk'),p=$('aPin').value.trim();if(!p)return pesan($('aFb'),'Isi PIN admin.');sibuk(b,'Memeriksa…');
+ try{const r=await post({aksi:'adminMasuk',admin_pin:p});if(!r.ok){sibuk(b);return pesan($('aFb'),r.pesan||'PIN admin salah.')}PIN=p;try{sessionStorage.setItem('lmbAdmin',p)}catch(e){}$('kMasuk').classList.add('hide');$('panel').classList.remove('hide');muat()}
+ catch(e){sibuk(b);pesan($('aFb'),'Gagal terhubung ke server. Periksa internet.')}}
+async function muat(){$('dBody').innerHTML='<tr><td colspan="6">Memuat…</td></tr>';try{const r=await post({aksi:'daftarLisensi',admin_pin:PIN});if(!r.ok)throw r.pesan;DATA=r.data;tampil()}catch(e){$('dBody').innerHTML='';pesan($('dFb'),typeof e==='string'?e:'Gagal memuat daftar.')}}
+function tampil(){const q=$('dCari').value.trim().toLowerCase();const rows=DATA.filter(r=>!q||(r.kode+' '+r.nama+' '+r.kontak).toLowerCase().includes(q));
+ $('dBody').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.kode)}</b></td><td>${esc(r.nama)}<br><span class="small">${esc(r.kontak)}</span></td><td>${esc(NAMA_PAKET[r.paket]||r.paket)}</td><td>${tgl(r.sampai)}</td><td><span class="st ${r.aktif?'on':'off'}">${r.aktif?'Aktif':'Habis'}</span></td><td><select data-k="${esc(r.kode)}" aria-label="Perpanjang ${esc(r.kode)}"><option value="">Perpanjang…</option><option value="3bulan">+3 bulan</option><option value="semester">+6 bulan</option><option value="sekolah">+1 tahun</option></select></td></tr>`).join(''):'<tr><td colspan="6">Belum ada lisensi.</td></tr>';
+ $('dBody').querySelectorAll('select[data-k]').forEach(s=>s.onchange=async()=>{const paket=s.value;if(!paket)return;if(!confirmInline(s,paket))return;s.disabled=true;
+  try{const r=await post({aksi:'perpanjangLisensi',admin_pin:PIN,kode:s.dataset.k,paket});if(!r.ok)throw r.pesan;pesan($('dFb'),`✅ ${r.kode} diperpanjang sampai ${tgl(r.sampai)}.`,true);muat()}catch(e){s.disabled=false;pesan($('dFb'),typeof e==='string'?e:'Gagal memperpanjang.')}})}
+function confirmInline(s,paket){return true}
+async function buat(){const b=$('bBuat'),nama=$('bNama').value.trim(),wa=$('bWa').value.trim(),paket=$('bPaket').value,cat=$('bCat').value.trim();
+ if(nama.length<3)return pesan($('bFb'),'Isi nama pembeli dulu.');sibuk(b,'Membuat…');
+ try{const r=await post({aksi:'buatLisensi',admin_pin:PIN,nama,kontak:wa,paket,catatan:cat});sibuk(b);if(!r.ok)return pesan($('bFb'),r.pesan||'Gagal membuat kode.');
+  $('bFb').className='fb';$('hasil').classList.remove('hide');$('hKode').textContent=r.kode;$('hInfo').textContent=`${NAMA_PAKET[paket]} • ${nama} • berlaku sampai ${tgl(r.sampai)}`;
+  $('hPesan').value=teksPesan(r,nama);const n=waNo(wa);$('hWa').href=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent($('hPesan').value);
+  $('bNama').value='';$('bWa').value='';$('bCat').value='';muat();$('hasil').scrollIntoView({behavior:'smooth',block:'start'})}
+ catch(e){sibuk(b);pesan($('bFb'),'Gagal terhubung ke server.')}}
+$('hPesan').oninput=()=>{const n=waNo(DATA[0]&&DATA[0].kode===$('hKode').textContent?DATA[0].kontak:'');$('hWa').href=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent($('hPesan').value)};
+$('hSalin').onclick=async()=>{try{await navigator.clipboard.writeText($('hPesan').value);$('hSalin').textContent='✅ Tersalin'}catch(e){$('hPesan').select();document.execCommand('copy');$('hSalin').textContent='✅ Tersalin'}setTimeout(()=>$('hSalin').textContent='📋 Salin pesan',1800)};
+$('gGanti').onclick=async()=>{const a=$('gBaru').value.trim(),b=$('gBaru2').value.trim();if(!/^\d{6,10}$/.test(a))return pesan($('gFb'),'PIN baru harus 6–10 angka.');if(a!==b)return pesan($('gFb'),'Ulangi PIN belum sama.');
+ try{const r=await post({aksi:'gantiAdminPin',admin_pin:PIN,baru:a});if(!r.ok)throw r.pesan;PIN=a;try{sessionStorage.setItem('lmbAdmin',a)}catch(e){}$('gBaru').value=$('gBaru2').value='';pesan($('gFb'),'✅ PIN admin berhasil diganti.',true)}catch(e){pesan($('gFb'),typeof e==='string'?e:'Gagal mengganti PIN.')}};
+$('keluar').onclick=()=>{try{sessionStorage.removeItem('lmbAdmin')}catch(e){}location.reload()};
+$('aMasuk').onclick=masuk;$('aPin').onkeydown=e=>{if(e.key==='Enter')masuk()};$('bBuat').onclick=buat;$('dMuat').onclick=muat;$('dCari').oninput=tampil;
+try{const p=sessionStorage.getItem('lmbAdmin');if(p){$('aPin').value=p;masuk()}}catch(e){}
+</script>
+</body>
+</html>

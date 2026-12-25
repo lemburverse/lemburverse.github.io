@@ -8,7 +8,13 @@
 // Kosong = memakai Google Sheet tempat kode ini berada (template untuk sekolah).
 // Diisi ID Sheet hanya untuk server demo milik pembuat game.
 const SHEET_ID = '';
-const VERSI = '2.0';
+const VERSI = '2.1';
+// Server pusat lisensi milik pembuat game (jangan diubah)
+const LISENSI_URL = 'https://script.google.com/macros/s/AKfycbzKF-c4YbzFrlGYKZr7l6cJew5kDwQ-ou9X3Rcmb9a1NmnvCqsVU3Qgxtb9PxWlTszKFw/exec';
+const PUSAT = !!SHEET_ID;
+const H_LIS = ['kode', 'nama', 'kontak', 'paket', 'mulai', 'berlaku_sampai', 'catatan'];
+const PAKET = { '3bulan': 3, 'semester': 6, 'sekolah': 12 };
+const ADMIN_HASH_AWAL = '/0N5d3mVEQ3KiQX9lVth2sntFD6qzqoLUk7bxN9EEQY=';
 const SS = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
 const H_KELAS = ['kode', 'nama_guru', 'nama_kelas', 'pin_hash', 'dibuat'];
 const H_NILAI = ['kunci', 'kode', 'nama', 'kelas', 'absen', 'xp', 'pangkat', 'misi_selesai',
@@ -55,6 +61,46 @@ function dataNilai_(kode) {
     return o;
   });
 }
+// ---------- lisensi ----------
+const PROP = () => PropertiesService.getScriptProperties();
+function adminOk_(pin) { return hash_(String(pin || '')) === (PROP().getProperty('ADMIN_HASH') || ADMIN_HASH_AWAL); }
+function tambahBulan_(d, n) { const x = new Date(d.getTime()); x.setMonth(x.getMonth() + n); return x; }
+function infoLisensi_(kode) {
+  const b = baris_('Lisensi', H_LIS, 'kode', up_(kode));
+  if (!b.data) return { ok: true, ada: false, aktif: false, pesan: 'Kode lisensi tidak ditemukan.' };
+  const sampai = new Date(b.data[5]);
+  return { ok: true, ada: true, aktif: sampai.getTime() > Date.now(), sampai: sampai.toISOString(), paket: b.data[3] };
+}
+// Dipakai server sekolah: menanyakan status kode lisensi ke server pusat (disimpan sementara 6 jam)
+function statusLisensi_(paksa) {
+  if (PUSAT) return { aktif: false, demo: true, kode: '' };
+  const kode = PROP().getProperty('LISENSI') || '';
+  if (!kode) return { aktif: false, kode: '' };
+  const cache = CacheService.getScriptCache(), kunci = 'lis_' + kode;
+  if (!paksa) { const v = cache.get(kunci); if (v) return JSON.parse(v); }
+  let o = null;
+  try { o = JSON.parse(UrlFetchApp.fetch(LISENSI_URL + '?aksi=cekLisensi&kode=' + encodeURIComponent(kode), { muteHttpExceptions: true }).getContentText()); } catch (e) { o = null; }
+  if (!o || !o.ok) {
+    const lama = JSON.parse(PROP().getProperty('LISENSI_TERAKHIR') || 'null');
+    if (lama && lama.kode === kode) return Object.assign(lama, { aktif: new Date(lama.sampai).getTime() > Date.now() });
+    return { aktif: false, kode, pesan: 'Server lisensi belum bisa dihubungi. Coba lagi nanti.' };
+  }
+  const r = { aktif: !!o.aktif, ada: !!o.ada, kode, sampai: o.sampai || '', paket: o.paket || '' };
+  cache.put(kunci, JSON.stringify(r), 21600);
+  if (o.ada) PROP().setProperty('LISENSI_TERAKHIR', JSON.stringify(r));
+  return r;
+}
+function buatKodeLisensi_() {
+  const h = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', acak = n => { let s = ''; for (let i = 0; i < n; i++) s += h[Math.floor(Math.random() * h.length)]; return s; };
+  let k = '';
+  do { k = 'LIS-' + acak(4) + '-' + acak(4); } while (baris_('Lisensi', H_LIS, 'kode', k).data);
+  return k;
+}
+function daftarLisensi_() {
+  const v = sheet_('Lisensi', H_LIS).getDataRange().getValues().slice(1);
+  return v.filter(r => r[0]).map(r => ({ kode: r[0], nama: r[1], kontak: String(r[2]), paket: r[3], mulai: new Date(r[4]).toISOString(), sampai: new Date(r[5]).toISOString(), catatan: r[6], aktif: new Date(r[5]).getTime() > Date.now() })).reverse();
+}
+
 function ambilSoal_(kode) {
   const b = baris_('Soal', H_SOAL, 'kode', kode);
   if (!b.data) return [];
@@ -90,6 +136,14 @@ function doGet(e) {
     if (a === 'info') {
       if (!cekPin_(kode, p.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
       return out_({ ok: true, url: SHEET_ID ? '' : SS.getUrl() });
+    }
+    if (a === 'cekLisensi') {
+      if (!PUSAT) return out_({ ok: false, pesan: 'Bukan server lisensi.' });
+      return out_(infoLisensi_(p.kode));
+    }
+    if (a === 'statusLisensi') {
+      if (!cekPin_(kode, p.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
+      return out_(Object.assign({ ok: true }, statusLisensi_(p.segarkan === '1')));
     }
     if (a === 'progres') {
       const b = baris_('Nilai', H_NILAI, 'kunci', kunci_(kode, p.kelas, p.nama));
@@ -145,8 +199,47 @@ function doPost(e) {
       const ids = (d.ids || []).map(String), semua = ambilSoal_(kode);
       return out_({ ok: true, soal: semua.filter(s => ids.indexOf(String(s.id)) >= 0) });
     }
+    if (a === 'simpanLisensi') {
+      if (PUSAT) return out_({ ok: false, pesan: 'Versi coba gratis tidak memakai kode lisensi.' });
+      if (!cekPin_(kode, d.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
+      const kl = up_(d.lisensi);
+      if (!/^LIS-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(kl)) return out_({ ok: false, pesan: 'Format kode lisensi belum sesuai, contoh: LIS-7K2Q-M9XD.' });
+      const lama = PROP().getProperty('LISENSI');
+      PROP().setProperty('LISENSI', kl);
+      const st = statusLisensi_(true);
+      if (!st.ada) { if (lama) PROP().setProperty('LISENSI', lama); else PROP().deleteProperty('LISENSI'); return out_({ ok: false, pesan: st.pesan || 'Kode lisensi tidak ditemukan. Periksa lagi kodenya.' }); }
+      return out_(Object.assign({ ok: true }, st));
+    }
+    if (a === 'adminMasuk') return out_(PUSAT && adminOk_(d.admin_pin) ? { ok: true } : { ok: false, pesan: 'PIN admin salah.' });
+    if (a === 'daftarLisensi') {
+      if (!PUSAT || !adminOk_(d.admin_pin)) return out_({ ok: false, pesan: 'PIN admin salah.' });
+      return out_({ ok: true, data: daftarLisensi_() });
+    }
+    if (a === 'buatLisensi') {
+      if (!PUSAT || !adminOk_(d.admin_pin)) return out_({ ok: false, pesan: 'PIN admin salah.' });
+      const n = PAKET[d.paket]; if (!n) return out_({ ok: false, pesan: 'Paket tidak dikenal.' });
+      const nama = String(d.nama || '').trim().slice(0, 80); if (nama.length < 3) return out_({ ok: false, pesan: 'Isi nama pembeli.' });
+      const k = buatKodeLisensi_(), mulai = new Date(), sampai = tambahBulan_(mulai, n);
+      sheet_('Lisensi', H_LIS).appendRow([k, nama, "'" + String(d.kontak || '').trim().slice(0, 30), d.paket, mulai, sampai, String(d.catatan || '').slice(0, 200)]);
+      return out_({ ok: true, kode: k, nama, paket: d.paket, sampai: sampai.toISOString() });
+    }
+    if (a === 'perpanjangLisensi') {
+      if (!PUSAT || !adminOk_(d.admin_pin)) return out_({ ok: false, pesan: 'PIN admin salah.' });
+      const n = PAKET[d.paket]; if (!n) return out_({ ok: false, pesan: 'Paket tidak dikenal.' });
+      const b = baris_('Lisensi', H_LIS, 'kode', up_(d.kode)); if (!b.data) return out_({ ok: false, pesan: 'Kode lisensi tidak ditemukan.' });
+      const lama = new Date(b.data[5]), dasar = lama.getTime() > Date.now() ? lama : new Date(), sampai = tambahBulan_(dasar, n);
+      b.s.getRange(b.row, 4).setValue(d.paket); b.s.getRange(b.row, 6).setValue(sampai);
+      return out_({ ok: true, kode: b.data[0], sampai: sampai.toISOString() });
+    }
+    if (a === 'gantiAdminPin') {
+      if (!PUSAT || !adminOk_(d.admin_pin)) return out_({ ok: false, pesan: 'PIN admin lama salah.' });
+      if (!/^\d{6,10}$/.test(String(d.baru || ''))) return out_({ ok: false, pesan: 'PIN admin baru harus 6–10 angka.' });
+      PROP().setProperty('ADMIN_HASH', hash_(String(d.baru))); return out_({ ok: true });
+    }
     if (a === 'simpanSoal') {
       if (!cekPin_(kode, d.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
+      if (PUSAT) return out_({ ok: false, lisensi: false, pesan: 'Versi coba gratis tidak bisa menyimpan soal. Gunakan Lisensi Guru.' });
+      if (!statusLisensi_().aktif) return out_({ ok: false, lisensi: false, pesan: 'Lisensi belum aktif atau sudah habis. Masukkan atau perpanjang kode lisensi di tab Info Kelas.' });
       const soal = (Array.isArray(d.soal) ? d.soal.slice(0, 60) : []).map((q, i) => Object.assign({}, q, { id: q.id || ('s' + Date.now() + i) }));
       const json = JSON.stringify(soal);
       const b = baris_('Soal', H_SOAL, 'kode', kode);

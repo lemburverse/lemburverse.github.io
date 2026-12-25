@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="logo-64.png">
+<link rel="apple-touch-icon" href="logo-192.png">
 <title>Lemburverse: Jawara SPLDV</title>
 <meta name="claude:search" content="Game edukasi petualangan berlatar kampung Sunda untuk belajar Sistem Persamaan Linear Dua Variabel kelas IX. Pemain menggerakkan avatar berpakaian pangsi dan iket, mendatangi warga, lalu menyelesaikan misi melalui empat gerbang pemecahan masalah Polya. Tampilan peta kampung dua dimensi dengan rumah panggung, leuit, sawah, pasar, dan jembatan bambu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,6 +114,7 @@ ol.juara li.me{border-color:var(--emas);background:#fff8d6}ol.juara .md{font-siz
 body.gate .hud,body.gate #joy,body.gate #talk,body.gate .toast{display:none!important}
 .dl{display:inline-flex;align-items:center;justify-content:center;font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;background:var(--hijau);color:#fff;text-decoration:none}
 /* revisi 2 */
+.loginlogo{display:block;width:84px;height:84px;margin:-4px auto 4px}
 .lisensi{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fff8e1;border:3px solid var(--emas);border-radius:14px;padding:12px 14px;margin:10px 0}
 .lkikon{flex:none;width:38px;font-size:30px;line-height:1;text-align:center}.lisensi>div:last-child{flex:1;min-width:0}.ghostlink{font-size:14px;margin-left:8px;color:var(--tanah)}
 .srvbox{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid #d6c3a0;border-radius:12px;padding:8px 10px;margin:6px 0 10px;text-align:left}
@@ -245,6 +248,10 @@ const QS=new URLSearchParams(location.search),PRE_KODE=(QS.get('k')||'').toUpper
 let API_URL=(()=>{const q=urlServer(QS.get('s'));if(q){try{localStorage.setItem(SKEY,q)}catch(e){}return q}try{const t=urlServer(localStorage.getItem(SKEY));if(t)return t}catch(e){}return DEMO_URL})();
 const IS_DEMO=()=>!!API_URL&&API_URL===DEMO_URL;
 const linkKelas=kode=>{const b=location.href.split('?')[0].split('#')[0],p=new URLSearchParams();if(API_URL&&!IS_DEMO())p.set('s',idServer(API_URL));p.set('k',kode);return b+'?'+p.toString()};
+let LIS={aktif:false};
+const BERLISENSI=()=>ONLINE()&&!IS_DEMO()&&!!LIS.aktif;
+const tglID=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+const sisaHari=d=>Math.max(0,Math.ceil((new Date(d)-Date.now())/864e5));
 const punyaKunci=q=>q.tipe==='pg'?q.kunci!==undefined:q.tipe==='cerita'?q.x!==undefined:q.jawab!==undefined;
 const PIN_LOKAL='1234'; // PIN guru hanya untuk mode lokal (sebelum Google Sheet tersambung)
 const PKEY='lembur_spldv_profiles',RKEY='lembur_rekap_lokal',BKEY='lembur_bank_';
@@ -283,7 +290,7 @@ async function muatBank(kode,pin){if(IS_DEMO())return[];if(ONLINE()){try{const r
 let tabLogin='siswa',modeGuru='masuk';
 function showLogin(msg){document.body.classList.add('gate');['start','mis','kitab','lencana','juara','guru','video'].forEach(k=>$(k)&&$(k).classList.remove('on'));
  const c=$('loginCard');
- c.innerHTML=`<h1>Masuk Lemburverse</h1>
+ c.innerHTML=`<img class="loginlogo" src="logo-192.png" alt="Logo Lemburverse"><h1>Masuk Lemburverse</h1>
  <div class="tabs" role="tablist"><button role="tab" aria-selected="${tabLogin==='siswa'}" class="${tabLogin==='siswa'?'on':''}" data-tab="siswa">👦 Siswa</button><button role="tab" aria-selected="${tabLogin==='guru'}" class="${tabLogin==='guru'?'on':''}" data-tab="guru">👩‍🏫 Guru</button></div>
  ${msg?`<div class="fb ${msg.ok?'good':'bad'}" style="display:block">${msg.ok?msg.t:msg}</div>`:''}
  ${tabLogin==='siswa'?`<div class="form">
@@ -845,7 +852,7 @@ async function openGuru(kode,pin){G=Object.assign(G,{kode,pin,tab:'nilai',cari:'
  $('login').classList.remove('on');$('guru').classList.add('on');$('guruCard').innerHTML='<h2>👩‍🏫 Dasbor Guru</h2><p>Memuat data kelas…</p>';
  const gagal=m=>{$('guru').classList.remove('on');tabLogin='guru';modeGuru='masuk';showLogin(m)};
  try{if(ONLINE()){const m=await api('masukGuru',{kode,pin},true);if(!m.ok)return gagal(m.pesan||'Kode kelas atau PIN guru salah.');G.info=m;
-   const r=await api('daftar',{kode,pin});G.rows=r.ok?r.data:[];G.bank=await muatBank(kode,pin)}
+   const r=await api('daftar',{kode,pin});G.rows=r.ok?r.data:[];G.bank=await muatBank(kode,pin);LIS={aktif:false};if(!IS_DEMO()){try{let l=await api('statusLisensi',{kode,pin});if(l.ok&&!l.aktif&&l.kode)l=await api('statusLisensi',{kode,pin,segarkan:'1'});if(l.ok)LIS=l}catch(e){}}}
   else{if(pin!==PIN_LOKAL)return gagal('PIN guru salah. Untuk mode lokal, PIN awalnya 1234.');G.info={guru:'Guru',kelas:kode};
    let R={};try{R=JSON.parse(localStorage.getItem(RKEY)||'{}')}catch(e){}G.rows=Object.values(R).filter(p=>kode==='*'||String(p.kode).toUpperCase()===kode);G.bank=bankLokal(kode)}}
  catch(e){return gagal('Gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.')}
@@ -853,7 +860,7 @@ async function openGuru(kode,pin){G=Object.assign(G,{kode,pin,tab:'nilai',cari:'
 const medal=k=>k===0?'🥇':k===1?'🥈':k===2?'🥉':k+1;
 function renderGuru(){const c=$('guruCard');
  c.innerHTML=`<div class="vhead"><div><h2>👩‍🏫 Dasbor Guru</h2><p class="small" style="margin:0">${esc(G.info.kelas||'')} • kode <b>${esc(G.kode)}</b>${G.info.guru&&G.info.guru!=='Guru'?' • '+esc(G.info.guru):''}${ONLINE()?'':' • mode lokal'}</p></div><button class="ghost" id="gOut">🚪 Keluar</button></div>
- <div class="tabs"><button data-gt="nilai" class="${G.tab==='nilai'?'on':''}">📊 Nilai Siswa</button><button data-gt="soal" class="${G.tab==='soal'?'on':''}">📝 Bank Soal${IS_DEMO()?' 🔒':' ('+G.bank.length+')'}</button><button data-gt="info" class="${G.tab==='info'?'on':''}">ℹ️ Info Kelas</button></div><div id="gBody"></div>`;
+ <div class="tabs"><button data-gt="nilai" class="${G.tab==='nilai'?'on':''}">📊 Nilai Siswa</button><button data-gt="soal" class="${G.tab==='soal'?'on':''}">📝 Bank Soal${!BERLISENSI()&&ONLINE()?' 🔒':' ('+G.bank.length+')'}</button><button data-gt="info" class="${G.tab==='info'?'on':''}">ℹ️ Info Kelas</button></div><div id="gBody"></div>`;
  c.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{G.tab=b.dataset.gt;G.edit=null;renderGuru()});
  $('gOut').onclick=()=>{$('guru').classList.remove('on');tabLogin='guru';modeGuru='masuk';showLogin()};
  ({nilai:guruNilai,soal:guruSoal,info:guruInfo})[G.tab]()}
@@ -874,11 +881,11 @@ function guruNilai(){const kelasList=[...new Set(G.rows.map(r=>String(r.kelas)))
   ${['nilai_pasar','nilai_loket','nilai_leuit','nilai_jembatan','rata_misi','nilai_arena'].map(k2=>`<td class="${+r[k2]>=75?'ok':+r[k2]>0?'no':''}">${+r[k2]||'–'}</td>`).join('')}<td>${r.salah_pahami}/${r.salah_rencana}/${r.salah_laksana}/${r.salah_periksa}</td><td class="small">${r.waktu?new Date(r.waktu).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'-'}</td></tr>`).join('')
   :`<tr><td colspan="14">Belum ada siswa di kelas ini. Bagikan kode kelas <b>${esc(G.kode)}</b> ke siswa (lihat tab Info Kelas).</td></tr>`}</tbody></table></div>
  <p class="small">Nilai hijau ≥ 75 (KKTP). Nilai misi diambil dari nilai terbaik siswa di misi itu.</p>
- <div class="row"><button id="gReload">🔄 Muat ulang</button><button class="alt" id="gCsv">${IS_DEMO()?'🔒 ':'⬇️ '}Unduh Excel</button></div>`;
+ <div class="row"><button id="gReload">🔄 Muat ulang</button><button class="alt" id="gCsv">${!BERLISENSI()&&ONLINE()?'🔒 ':'⬇️ '}Unduh Excel</button></div>`;
  $('gUrut').value=G.urut;$('gUrut').onchange=e=>{G.urut=e.target.value;guruNilai()};$('gKelas').onchange=e=>{G.kelas=e.target.value;guruNilai()};
  $('gCari').oninput=e=>{G.cari=e.target.value;clearTimeout(G.t);G.t=setTimeout(()=>{guruNilai();const i=$('gCari');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)};
  $('gReload').onclick=()=>openGuru(G.kode,G.pin);
- $('gCsv').onclick=()=>{if(IS_DEMO()){const b=$('gBody');const d=document.createElement('div');d.innerHTML=kunciLisensi('Unduh Excel adalah fitur Lisensi Guru','Di versi coba gratis, nilai siswa bisa dilihat di tabel ini. Dengan Lisensi Guru, nilai bisa diunduh sebagai file Excel dan tersimpan di Google Sheet milik sekolah Anda.');const old=b.querySelector('.lisensi');if(old)old.remove();b.appendChild(d.firstChild);b.lastChild.scrollIntoView({behavior:'smooth',block:'nearest'});return}const cols=[['nama','Nama'],['absen','No. absen'],['kelas','Kelas'],['kode','Kode kelas'],['xp','XP'],['pangkat','Pangkat'],['misi_selesai','Misi selesai'],['nilai_pasar','Nilai Pasar'],['nilai_loket','Nilai Loket'],['nilai_leuit','Nilai Leuit'],['nilai_jembatan','Nilai Jembatan'],['rata_misi','Rata-rata misi'],['nilai_arena','Nilai Arena'],['salah_pahami','Salah: Pahami'],['salah_rencana','Salah: Rencanakan'],['salah_laksana','Salah: Laksanakan'],['salah_periksa','Salah: Periksa'],['lencana','Lencana'],['waktu','Terakhir main']];
+ $('gCsv').onclick=()=>{if(!BERLISENSI()&&ONLINE()){const b=$('gBody');const d=document.createElement('div');d.innerHTML=kunciLisensi('Unduh Excel adalah fitur Lisensi Guru','Di versi coba gratis, nilai siswa bisa dilihat di tabel ini. Dengan Lisensi Guru, nilai bisa diunduh sebagai file Excel dan tersimpan di Google Sheet milik sekolah Anda.');const old=b.querySelector('.lisensi');if(old)old.remove();b.appendChild(d.firstChild);pasangLisensi(b,renderGuru);b.lastChild.scrollIntoView({behavior:'smooth',block:'nearest'});return}const cols=[['nama','Nama'],['absen','No. absen'],['kelas','Kelas'],['kode','Kode kelas'],['xp','XP'],['pangkat','Pangkat'],['misi_selesai','Misi selesai'],['nilai_pasar','Nilai Pasar'],['nilai_loket','Nilai Loket'],['nilai_leuit','Nilai Leuit'],['nilai_jembatan','Nilai Jembatan'],['rata_misi','Rata-rata misi'],['nilai_arena','Nilai Arena'],['salah_pahami','Salah: Pahami'],['salah_rencana','Salah: Rencanakan'],['salah_laksana','Salah: Laksanakan'],['salah_periksa','Salah: Periksa'],['lencana','Lencana'],['waktu','Terakhir main']];
   const isi=rows.map(r=>cols.map(([k])=>k==='waktu'&&r[k]?new Date(r[k]).toLocaleString('id-ID'):(r[k]===''||r[k]==null?'':(/^(xp|misi_selesai|nilai_|rata_|salah_|lencana|absen)/.test(k)&&!isNaN(+r[k])?+r[k]:String(r[k])))));
   unduh(buatXlsx('Nilai '+(G.kode==='*'?'semua':G.kode),[['Nilai Lemburverse: Jawara SPLDV — '+(G.info.kelas||G.kode)+' ('+G.kode+')'],[],cols.map(c=>c[1]),...isi]),'Nilai-Lemburverse-'+(G.kode==='*'?'semua':G.kode)+'.xlsx')}}
 // pembuat file Excel (.xlsx) sederhana tanpa pustaka luar
@@ -907,9 +914,9 @@ function guruInfo(){const link=linkKelas(G.kode);
  <p><b>Cara siswa masuk:</b> bagikan link kelas di bawah. Siswa membuka link, memilih <b>Siswa</b>, lalu mengisi nama lengkap dan kelas. Kode kelas <b>${esc(G.kode)}</b> sudah terisi otomatis.</p>
  <div class="linkbox">${esc(link)}</div>
  <div class="row"><button id="iSalin">📋 Salin pesan untuk grup WhatsApp</button><button class="ghost" id="iLink">🔗 Salin link saja</button></div>
- ${ONLINE()&&!IS_DEMO()?`<h3 style="margin-top:16px">Google Sheet sekolah</h3><p class="small">Semua data kelas tersimpan di Google Sheet milik Anda. Siswa tidak bisa membukanya.</p><div class="row"><button class="alt" id="iSheet">📄 Buka Google Sheet</button></div>`:IS_DEMO()?`<p class="small" style="margin-top:12px">🧪 Kelas ini memakai versi coba gratis (server demo). Untuk membuat soal sendiri, mengunduh Excel, dan menyimpan data di Google Sheet sekolah, gunakan <a href="${WA_LISENSI}" target="_blank" rel="noopener">Lisensi Guru</a> (lihat <a href="${PANDUAN_URL}" target="_blank" rel="noopener">panduan</a>).</p>`:''}
+ ${ONLINE()&&!IS_DEMO()?`<h3 style="margin-top:16px">Lisensi</h3>${LIS.aktif?`<div class="fb good" style="display:block">✅ Lisensi <b>${esc(LIS.kode)}</b> aktif sampai <b>${tglID(LIS.sampai)}</b> (sisa ${sisaHari(LIS.sampai)} hari).</div>${sisaHari(LIS.sampai)<=14?`<p class="small">Masa berlaku hampir habis. <a href="${WA_LISENSI}" target="_blank" rel="noopener">Perpanjang via WhatsApp</a>.</p>`:''}<details style="margin:6px 0"><summary class="small">Ganti kode lisensi</summary>${formLisensi()}</details>`:`<p class="small">${LIS.kode?`Kode <b>${esc(LIS.kode)}</b> ${LIS.sampai?'sudah habis sejak '+tglID(LIS.sampai):'belum aktif'}. `:'Belum ada kode lisensi. '}Masukkan kode lisensi untuk membuka Bank Soal dan Unduh Excel.</p>${formLisensi()}<a class="dl" href="${WA_LISENSI}" target="_blank" rel="noopener">💬 ${LIS.kode?'Perpanjang':'Pesan'} Lisensi Guru</a>`}<h3 style="margin-top:16px">Google Sheet sekolah</h3><p class="small">Semua data kelas tersimpan di Google Sheet milik Anda. Siswa tidak bisa membukanya.</p><div class="row"><button class="alt" id="iSheet">📄 Buka Google Sheet</button></div>`:IS_DEMO()?`<p class="small" style="margin-top:12px">🧪 Kelas ini memakai versi coba gratis (server demo). Untuk membuat soal sendiri, mengunduh Excel, dan menyimpan data di Google Sheet sekolah, gunakan <a href="${WA_LISENSI}" target="_blank" rel="noopener">Lisensi Guru</a> (lihat <a href="${PANDUAN_URL}" target="_blank" rel="noopener">panduan</a>).</p>`:''}
  ${ONLINE()?`<h3 style="margin-top:16px">Ganti PIN guru</h3><div class="form"><label for="pLama">PIN lama</label><input id="pLama" type="password" inputmode="numeric" maxlength="8"><label for="pBaru">PIN baru</label><input id="pBaru" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka"></div><div class="row"><button class="alt" id="pGanti">Ganti PIN</button></div><div class="fb" id="pFb"></div>`:'<p class="small">Mode lokal: PIN guru tetap 1234. Setelah Google Sheet tersambung, guru bisa membuat kelas dan PIN sendiri.</p>'}`;
- $('iSalin').onclick=()=>salinTeks(pesanKelas(G.kode,G.info.kelas||G.kode));$('iLink').onclick=()=>salinTeks(link);
+ $('iSalin').onclick=()=>salinTeks(pesanKelas(G.kode,G.info.kelas||G.kode));$('iLink').onclick=()=>salinTeks(link);pasangLisensi($('gBody'),renderGuru);
  if($('iSheet'))$('iSheet').onclick=async()=>{const w=window.open('','_blank');try{const r=await api('info',{kode:G.kode,pin:G.pin});if(r.ok&&r.url){if(w)w.location=r.url;else location.href=r.url}else{if(w)w.close();toast(r.pesan||'Link Sheet tidak tersedia.')}}catch(e){if(w)w.close();toast('Gagal terhubung ke server.')}};
  if(ONLINE())$('pGanti').onclick=async()=>{const f=$('pFb'),lama=$('pLama').value.trim(),baru=$('pBaru').value.trim();if(!/^\d{4,8}$/.test(baru)){f.className='fb bad';f.textContent='PIN baru harus 4–8 angka.';return}
   try{const r=await api('gantiPin',{kode:G.kode,pin:lama,pin_baru:baru},true);if(r.ok){G.pin=baru;f.className='fb good';f.textContent='✅ PIN berhasil diganti. Gunakan PIN baru saat masuk berikutnya.'}else{f.className='fb bad';f.textContent=r.pesan}}catch(e){f.className='fb bad';f.textContent='Gagal terhubung ke server.'}}}
@@ -921,12 +928,21 @@ function soalContoh(){return shuffle(ARENA).slice(0,5).map(g=>g()).map((q,k)=>({
 function bahasOtomatis(q){if(q.tipe==='cerita')return`Misalkan x = ${q.lx.toLowerCase()} dan y = ${q.ly.toLowerCase()}.${q.model?` Model matematikanya ${q.model}.`:''} Dengan substitusi atau eliminasi diperoleh ${q.lx.toLowerCase()} ${nilaiTeks(q.pre,q.x,q.suf)} dan ${q.ly.toLowerCase()} ${nilaiTeks(q.pre,q.y,q.suf)}.`;
  if(q.tipe==='pg')return`Jawaban yang benar: ${q.opsi[q.kunci]}.`;return`Jawaban yang benar: ${nilaiTeks(q.pre,q.jawab,q.suf)}.`}
 async function simpanBank(){G.status='Menyimpan…';const st=$('bStatus');if(st)st.textContent=G.status;
- if(ONLINE()){try{const r=await api('simpanSoal',{kode:G.kode,pin:G.pin,soal:G.bank},true);G.status=r.ok?'✅ Tersimpan. Siswa akan mendapat soal ini di Arena Jawara.':'❌ '+(r.pesan||'Gagal menyimpan.')}catch(e){G.status='❌ Gagal terhubung ke server. Coba lagi.'}}
+ if(ONLINE()){try{const r=await api('simpanSoal',{kode:G.kode,pin:G.pin,soal:G.bank},true);if(r.lisensi===false){LIS.aktif=false;G.status='';renderGuru();return}G.status=r.ok?'✅ Tersimpan. Siswa akan mendapat soal ini di Arena Jawara.':'❌ '+(r.pesan||'Gagal menyimpan.')}catch(e){G.status='❌ Gagal terhubung ke server. Coba lagi.'}}
  else{try{localStorage.setItem(BKEY+G.kode,JSON.stringify(G.bank));G.status='✅ Tersimpan di perangkat ini (mode lokal).'}catch(e){G.status='❌ Gagal menyimpan.'}}
  const s2=$('bStatus');if(s2)s2.textContent=G.status}
-function kunciLisensi(judul,isi){return`<div class="lisensi"><div class="lkikon">🔒</div><div><b>${judul}</b><p class="small" style="margin:4px 0 8px">${isi}</p><a class="dl" href="${WA_LISENSI}" target="_blank" rel="noopener">💬 Pesan Lisensi Guru</a> <a class="ghostlink" href="${PANDUAN_URL}" target="_blank" rel="noopener">Lihat cara pasang</a></div></div>`}
-function guruSoal(){if(IS_DEMO()){G.edit=null;const contoh=soalContoh();
-  $('gBody').innerHTML=kunciLisensi('Buat & ubah soal sendiri adalah fitur Lisensi Guru','Di versi coba gratis, Arena Jawara memakai soal contoh bawaan di bawah ini dan tidak bisa diubah. Dengan Lisensi Guru, Anda bisa membuat soal cerita, pilihan ganda, dan isian angka sendiri, lengkap dengan pembahasan, dan menyimpannya di Google Sheet sekolah.')+`<h3>Contoh soal Arena (versi gratis)</h3><div class="banklist">${contoh.map((q,k)=>`<div class="bankitem"><div class="bnum">${k+1}</div><div class="btxt"><span class="badge2">${TIPE[q.tipe]}</span> ${esc(q.teks)}</div></div>`).join('')}</div><p class="small">Angka pada soal contoh berubah setiap kali Arena dimainkan.</p>`;return}
+function kunciLisensi(judul,isi){const sekolah=ONLINE()&&!IS_DEMO();
+ return`<div class="lisensi"><div class="lkikon">🔒</div><div><b>${judul}</b><p class="small" style="margin:4px 0 8px">${isi}${sekolah?(LIS.kode?` Status kode <b>${esc(LIS.kode)}</b>: ${LIS.sampai?'habis sejak '+tglID(LIS.sampai):'tidak aktif'}.`:' Masukkan kode lisensi yang Anda terima setelah pembelian.'):''}</p>
+ ${sekolah?formLisensi():''}<a class="dl" href="${WA_LISENSI}" target="_blank" rel="noopener">💬 ${sekolah&&LIS.kode?'Perpanjang':'Pesan'} Lisensi Guru</a> <a class="ghostlink" href="${PANDUAN_URL}" target="_blank" rel="noopener">Lihat cara pasang</a></div></div>`}
+const formLisensi=()=>`<div class="row" style="margin:0 0 8px;flex-wrap:nowrap"><input class="inLis" maxlength="14" placeholder="LIS-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase;flex:1;min-width:0"><button class="btnLis">Aktifkan</button></div><div class="fb fbLis"></div>`;
+function pasangLisensi(root,lalu){root.querySelectorAll('.btnLis').forEach(btn=>{const box=btn.closest('div').parentElement,inp=box.querySelector('.inLis'),fb=box.querySelector('.fbLis');
+ const go=async()=>{const k=inp.value.trim().toUpperCase();if(!/^LIS-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k)){fb.className='fb fbLis bad';fb.textContent='Format kode: LIS-XXXX-XXXX (lihat pesan WhatsApp dari penjual).';return}
+  btn.disabled=true;btn.textContent='Memeriksa…';
+  try{const r=await api('simpanLisensi',{kode:G.kode,pin:G.pin,lisensi:k},true);if(r.ok){LIS=r;if(LIS.aktif){toast('✅ Lisensi aktif sampai '+tglID(LIS.sampai));lalu()}else{fb.className='fb fbLis bad';fb.textContent='Kode ditemukan, tetapi masa berlakunya sudah habis ('+tglID(LIS.sampai)+'). Silakan perpanjang.';btn.disabled=false;btn.textContent='Aktifkan'}}else{fb.className='fb fbLis bad';fb.textContent=r.pesan||'Kode belum bisa diaktifkan.';btn.disabled=false;btn.textContent='Aktifkan'}}
+  catch(e){fb.className='fb fbLis bad';fb.textContent='Gagal terhubung ke server.';btn.disabled=false;btn.textContent='Aktifkan'}};
+ btn.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()}})}
+function guruSoal(){if(!BERLISENSI()&&ONLINE()){G.edit=null;const contoh=soalContoh();
+  $('gBody').innerHTML=kunciLisensi('Buat & ubah soal sendiri adalah fitur Lisensi Guru','Di versi coba gratis, Arena Jawara memakai soal contoh bawaan di bawah ini dan tidak bisa diubah. Dengan Lisensi Guru, Anda bisa membuat soal cerita, pilihan ganda, dan isian angka sendiri, lengkap dengan pembahasan, dan menyimpannya di Google Sheet sekolah.')+`<h3>${G.bank.length?'Soal Anda yang tersimpan (dipakai di Arena)':'Contoh soal Arena (versi gratis)'}</h3><div class="banklist">${(G.bank.length?G.bank:contoh).map((q,k)=>`<div class="bankitem"><div class="bnum">${k+1}</div><div class="btxt"><span class="badge2">${TIPE[q.tipe]}</span> ${esc(q.teks)}</div></div>`).join('')}</div><p class="small">${G.bank.length?'Soal ini tetap dipakai di Arena, tetapi tidak bisa diubah sampai lisensi aktif kembali.':'Angka pada soal contoh berubah setiap kali Arena dimainkan.'}</p>`;pasangLisensi($('gBody'),renderGuru);return}
  if(G.edit)return editorSoal();
  $('gBody').innerHTML=`<p>Soal di sini dipakai di <b>Arena Jawara</b> untuk kelas <b>${esc(G.kode)}</b>, sesuai urutan di bawah. ${G.bank.length?'':'Selama bank soal masih kosong, Arena memakai 5 soal contoh acak.'}</p>
  <div class="row"><button id="sCerita">➕ Soal Cerita</button><button id="sPg">➕ Pilihan Ganda</button><button id="sIsian">➕ Isian Angka</button><button class="alt" id="sContoh">📥 Tambahkan 5 Soal Contoh</button></div>
