@@ -95,13 +95,13 @@ function teksPesan(r,nama){return `Assalamu'alaikum ${nama}, terima kasih sudah 
 🔑 Kode lisensi: ${r.kode}
 📅 Berlaku sampai: ${tgl(r.sampai)}
 
-Cara memasang (sekali saja, tanpa coding):
-1. Buat salinan Google Sheet Lemburverse:
-https://docs.google.com/spreadsheets/d/${TEMPLATE_ID}/copy
-2. Ikuti panduan bergambar untuk mengaktifkan server:
-${BASE}panduan.html
-3. Buka game ${BASE}game.html → tab Guru → Sambungkan Sheet sekolah → tempel URL → Buat Kelas.
-4. Di dasbor guru, buka tab Info Kelas → masukkan kode lisensi di atas → Aktifkan.
+Cara memakai (tanpa coding, tanpa menyalin apa pun):
+1. Buka game: ${BASE}game.html
+2. Pilih tab Guru → ➕ Buat Kelas Baru (isi nama, kelas, dan PIN).
+3. Di dasbor guru, ketik kode lisensi di kotak "🔑 Punya kode lisensi?" → klik Aktifkan. Bank Soal dan Unduh Excel langsung terbuka.
+4. Bagikan link kelas ke siswa lewat tab Info Kelas.
+
+Panduan bergambar: ${BASE}panduan.html
 
 Kalau ada kendala, silakan balas pesan ini. Selamat mengajar! 🙏`}
 async function masuk(){const b=$('aMasuk'),p=$('aPin').value.trim();if(!p)return pesan($('aFb'),'Isi PIN admin.');sibuk(b,'Memeriksa…');
