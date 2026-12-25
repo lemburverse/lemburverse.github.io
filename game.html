@@ -111,6 +111,31 @@ ol.juara{list-style:none;padding:0;margin:6px 0}ol.juara li{display:grid;grid-te
 ol.juara li.me{border-color:var(--emas);background:#fff8d6}ol.juara .md{font-size:22px;text-align:center;font-weight:800}ol.juara small{opacity:.7}
 body.gate .hud,body.gate #joy,body.gate #talk,body.gate .toast{display:none!important}
 .dl{display:inline-flex;align-items:center;justify-content:center;font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;background:var(--hijau);color:#fff;text-decoration:none}
+/* revisi 2 */
+.card{position:relative}
+.xbtn{position:sticky;top:0;float:right;z-index:5;width:40px;height:40px;padding:0;border-radius:50%;background:#fff;color:var(--merah);border:3px solid var(--merah);font-size:18px;line-height:1;margin:-6px -6px 4px 8px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.xbtn:hover{background:var(--merah);color:#fff}
+.xconf{margin-top:12px;background:#fff3e0;border:3px solid #ef6c00;border-radius:14px;padding:12px}
+.konfeti{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.konfeti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:jatuh linear forwards}
+@keyframes jatuh{to{top:110%;transform:rotate(720deg) translateX(40px)}}
+.sertif{margin:12px 0;text-align:center;animation:muncul .6s ease}
+.sertif img{width:100%;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.sertif .row{justify-content:center}
+@keyframes muncul{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.kodebig{font-size:clamp(34px,10vw,54px);font-weight:800;letter-spacing:3px;text-align:center;color:var(--hijau);background:#fff;border:3px dashed var(--emas);border-radius:14px;padding:8px;margin:8px 0;user-select:all}
+.banklist{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.bankitem{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid #d6c3a0;border-radius:12px;padding:10px}
+.bnum{flex:none;width:30px;height:30px;border-radius:50%;background:var(--hijau);color:#fff;font-weight:800;display:grid;place-items:center}
+.btxt{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+.bact{display:flex;flex-wrap:wrap;gap:4px;flex:none}
+.bact button{padding:6px 9px;font-size:15px;background:#fff;color:var(--ink);border:2px solid #d6c3a0}
+.bact button.del{border-color:var(--merah);color:var(--merah)}
+.badge2{display:inline-block;font-size:12px;font-weight:700;background:#fff3c4;border:1px solid var(--emas);border-radius:99px;padding:1px 8px;margin-bottom:3px}
+.card textarea{width:100%;min-height:90px;font:inherit;padding:8px 10px;border:2px solid #d6c3a0;border-radius:10px;box-sizing:border-box;resize:vertical}
+.nm{flex:1;min-width:0}
+.vnote{background:#fff3e0;border-radius:10px;padding:6px 10px}
+@media (max-width:480px){.bankitem{flex-wrap:wrap}.bact{width:100%;justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -203,61 +228,103 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 const IKET=['#7b1e1e','#1b3a6b','#2e7d32','#5d4037','#6a1b9a'];
 const BAJU=['#222222','#3e2723','#0d47a1','#1b5e20','#880e4f'];
-// ---------- profil siswa (satu perangkat bisa dipakai banyak siswa) ----------
-const API_URL=''; // isi dengan URL Web App Google Apps Script agar nilai semua siswa terkumpul ke guru
-const PIN_LOKAL='1234'; // PIN guru untuk mode lokal (tanpa Google Sheet)
-const PKEY='lembur_spldv_profiles',CKEY='lembur_spldv_aktif';
+// ---------- penyimpanan: server Google Sheet (Apps Script) + cadangan lokal ----------
+const API_URL=''; // isi dengan URL Web App Google Apps Script (lihat apps-script/Code.gs)
+const PIN_LOKAL='1234'; // PIN guru hanya untuk mode lokal (sebelum Google Sheet tersambung)
+const PKEY='lembur_spldv_profiles',RKEY='lembur_rekap_lokal',BKEY='lembur_bank_';
+const ONLINE=()=>!!API_URL;
 const blank=()=>({id:null,name:'Jawara',kelas:'',absen:'',kode:'UMUM',iket:IKET[0],baju:BAJU[0],xp:0,done:{},nilai:{},err:{pahami:0,rencana:0,laksana:0,periksa:0},started:false,video:false,arena:{best:0,last:0,tries:0},perfect:{},badges:[],sound:true});
 let PROF={};try{PROF=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){PROF={}}
-try{const old=JSON.parse(localStorage.getItem('lembur_spldv')||'null');if(old&&old.started&&!Object.keys(PROF).length){const id=('umum|-|'+old.name).toLowerCase();PROF[id]=Object.assign(blank(),old,{id,kode:'UMUM',kelas:'-',video:false});localStorage.setItem(PKEY,JSON.stringify(PROF))}}catch(e){}
-let S=blank();
+try{localStorage.removeItem('lembur_spldv');localStorage.removeItem('lembur_spldv_aktif')}catch(e){}
+let S=blank(),BANK=[],KELAS_INFO=null;
 const profId=(kode,kelas,nama)=>[kode,kelas,nama].map(v=>String(v).trim().toLowerCase().replace(/\s+/g,' ')).join('|');
-function loadProfile(id,info){S=Object.assign(blank(),PROF[id]||{},info||{},{id});if(!S.err)S.err={pahami:0,rencana:0,laksana:0,periksa:0}}
+function loadProfile(id,info,dariServer){S=Object.assign(blank(),dariServer||PROF[id]||{},info||{},{id});if(!S.err)S.err={pahami:0,rencana:0,laksana:0,periksa:0}}
 let syncT=null;
-const save=()=>{if(!S.id)return;PROF[S.id]=S;try{localStorage.setItem(PKEY,JSON.stringify(PROF));localStorage.setItem(CKEY,S.id)}catch(e){}queueSync()};
+const save=()=>{if(!S.id)return;S.t=Date.now();PROF[S.id]=S;try{localStorage.setItem(PKEY,JSON.stringify(PROF))}catch(e){}
+ if(!ONLINE())try{const R=JSON.parse(localStorage.getItem(RKEY)||'{}');R[S.id]=dataSiswa(S);localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}
+ if(ONLINE()){clearTimeout(syncT);syncT=setTimeout(kirimNilai,1200)}};
 window.claude?.hot?.snapshot?.(()=>S);
 function dataSiswa(P){const n=P.nilai||{},e=P.err||{},sel=CORE.filter(k=>P.done&&P.done[k]);
  return{kode:P.kode,nama:P.name,kelas:P.kelas,absen:P.absen||'',xp:P.xp||0,pangkat:rank(P.xp||0),misi_selesai:Object.keys(P.done||{}).length,
   nilai_pasar:n.pasar||0,nilai_loket:n.loket||0,nilai_leuit:n.leuit||0,nilai_jembatan:n.jembatan||0,
   rata_misi:sel.length?Math.round(sel.reduce((s,k)=>s+(n[k]||0),0)/sel.length):0,nilai_arena:(P.arena||{}).best||0,
   salah_pahami:e.pahami||0,salah_rencana:e.rencana||0,salah_laksana:e.laksana||0,salah_periksa:e.periksa||0,lencana:(P.badges||[]).length,waktu:new Date(P.t||Date.now()).toISOString()}}
-function queueSync(){S.t=Date.now();if(!API_URL||!S.id)return;clearTimeout(syncT);syncT=setTimeout(kirimNilai,1200)}
-async function kirimNilai(){try{await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({aksi:'simpan'},dataSiswa(S)))})}catch(e){}}
-async function ambil(params){const r=await fetch(API_URL+(API_URL.includes('?')?'&':'?')+new URLSearchParams(params));return r.json()}
+async function api(aksi,data,post){
+ if(post){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({aksi},data||{}))});return r.json()}
+ const r=await fetch(API_URL+(API_URL.includes('?')?'&':'?')+new URLSearchParams(Object.assign({aksi},data||{})));return r.json()}
+async function kirimNilai(){if(!ONLINE()||!S.id)return false;clearTimeout(syncT);
+ const prog=Object.assign({},S);delete prog.id;
+ try{const r=await api('simpan',Object.assign(dataSiswa(S),{progres:JSON.stringify(prog)}),true);return !!(r&&r.ok)}catch(e){return false}}
+const paketKirim=P=>{const prog=Object.assign({},P);delete prog.id;return Object.assign({aksi:'simpan'},dataSiswa(P),{progres:JSON.stringify(prog)})};
+async function bersihkanSisa(){if(!ONLINE())return;try{localStorage.removeItem(RKEY)}catch(e){}
+ for(const id of Object.keys(PROF)){try{const r=await api('simpan',paketKirim(PROF[id]),true);if(r&&r.ok)delete PROF[id]}catch(e){}}
+ try{Object.keys(PROF).length?localStorage.setItem(PKEY,JSON.stringify(PROF)):localStorage.removeItem(PKEY)}catch(e){}}
+addEventListener('pagehide',()=>{if(ONLINE()&&S.id&&navigator.sendBeacon){try{navigator.sendBeacon(API_URL,new Blob([JSON.stringify(paketKirim(S))],{type:'text/plain;charset=utf-8'}))}catch(e){}}});
+function bankLokal(kode){try{return JSON.parse(localStorage.getItem(BKEY+kode)||'[]')}catch(e){return[]}}
+async function muatBank(kode){if(ONLINE()){try{const r=await api('soal',{kode});return r.ok&&Array.isArray(r.soal)?r.soal:[]}catch(e){return bankLokal(kode)}}return bankLokal(kode)}
 
 // ---------- login ----------
-let tabLogin='siswa';
+let tabLogin='siswa',modeGuru='masuk';
 function showLogin(msg){document.body.classList.add('gate');['start','mis','kitab','lencana','juara','guru','video'].forEach(k=>$(k)&&$(k).classList.remove('on'));
- const akt=localStorage.getItem(CKEY),P=akt&&PROF[akt];
- $('loginCard').innerHTML=`<h1>Masuk Lemburverse</h1>
+ const c=$('loginCard');
+ c.innerHTML=`<h1>Masuk Lemburverse</h1>
  <div class="tabs" role="tablist"><button role="tab" aria-selected="${tabLogin==='siswa'}" class="${tabLogin==='siswa'?'on':''}" data-tab="siswa">👦 Siswa</button><button role="tab" aria-selected="${tabLogin==='guru'}" class="${tabLogin==='guru'?'on':''}" data-tab="guru">👩‍🏫 Guru</button></div>
- ${msg?`<div class="fb bad" style="display:block">${msg}</div>`:''}
- ${tabLogin==='siswa'?`${P?`<div class="story"><b>Lanjutkan sebagai ${esc(P.name)}</b> (kelas ${esc(P.kelas)}, kode ${esc(P.kode)})<div class="row"><button id="lLanjut">▶ Lanjutkan petualangan</button></div></div><p class="small">Bukan kamu? Isi data di bawah ini.</p>`:''}
-  <div class="form">
+ ${msg?`<div class="fb ${msg.ok?'good':'bad'}" style="display:block">${msg.ok?msg.t:msg}</div>`:''}
+ ${tabLogin==='siswa'?`<div class="form">
    <label for="lNama">Nama lengkap</label><input id="lNama" maxlength="24" placeholder="contoh: Meyfa Nur Isnaeni" autocomplete="off">
    <label for="lKelas">Kelas</label><input id="lKelas" maxlength="10" placeholder="contoh: 9A" autocomplete="off">
    <label for="lAbsen">No. absen</label><input id="lAbsen" maxlength="3" inputmode="numeric" placeholder="boleh dikosongkan" autocomplete="off">
-   <label for="lKode">Kode kelas</label><input id="lKode" maxlength="16" placeholder="dari guru, misal LEMBUR9A" autocomplete="off" style="text-transform:uppercase">
-  </div><p class="small">Kode kelas diberikan oleh gurumu supaya nilaimu masuk ke daftar kelasmu. Jika belum ada, kosongkan saja.</p>
+   <label for="lKode">Kode kelas</label><input id="lKode" maxlength="16" placeholder="dari guru, misal LMB-7K2Q" autocomplete="off" style="text-transform:uppercase">
+  </div><p class="small">${ONLINE()?'Kode kelas diberikan oleh gurumu. Nilai dan progresmu tersimpan di kelas itu, jadi kamu bisa melanjutkan dari perangkat mana pun dengan nama, kelas, dan kode yang sama.':'Kode kelas diberikan oleh gurumu. Jika belum ada, kosongkan saja.'}</p>
   <div class="row"><button id="lMasuk">Masuk sebagai Siswa ▶</button></div>`
- :`<p>Lihat siapa saja yang sudah bermain, nilai tiap misi, nilai Arena Jawara, peringkat kelas, dan tahap Polya yang paling sering salah.</p>
-  <div class="form"><label for="gKode">Kode kelas</label><input id="gKode" maxlength="16" placeholder="misal LEMBUR9A (ketik * untuk semua)" autocomplete="off" style="text-transform:uppercase">
-  <label for="gPin">PIN guru</label><input id="gPin" type="password" maxlength="12" placeholder="PIN" autocomplete="off"></div>
-  <p class="small">${API_URL?'Terhubung ke Google Sheet: nilai semua siswa dari perangkat mana pun akan tampil.':'Mode lokal: hanya menampilkan siswa yang bermain di perangkat ini. PIN awal: 1234.'}</p>
-  <div class="row"><button id="gMasuk">Masuk sebagai Guru ▶</button></div>`}`;
+ :modeGuru==='buat'?`<p><b>Buat kelas baru.</b> Kode kelas akan dibuat otomatis. Bagikan kode itu ke siswa, dan simpan PIN untuk masuk ke dasbor.</p>
+  <div class="form"><label for="bGuru">Nama guru</label><input id="bGuru" maxlength="60" placeholder="contoh: Meyfa Nur Isnaeni, S.Pd." autocomplete="off">
+  <label for="bKelas">Nama kelas</label><input id="bKelas" maxlength="60" placeholder="contoh: 9A SMP Budi Bakti Utama" autocomplete="off">
+  <label for="bPin">PIN guru</label><input id="bPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka" autocomplete="new-password">
+  <label for="bPin2">Ulangi PIN</label><input id="bPin2" type="password" inputmode="numeric" maxlength="8" placeholder="ketik lagi PIN-nya" autocomplete="new-password"></div>
+  ${ONLINE()?'':'<p class="small">⚠️ Membuat kelas sendiri memerlukan Google Sheet yang tersambung. Saat ini game masih mode lokal.</p>'}
+  <div class="row"><button id="bBuat" ${ONLINE()?'':'disabled'}>Buat Kelas ▶</button><button class="ghost" id="bKeMasuk">Sudah punya kelas? Masuk</button></div>`
+ :`<p>Masuk untuk melihat nilai siswa, papan peringkat, dan membuat soal sendiri untuk Arena Jawara.</p>
+  <div class="form"><label for="gKode">Kode kelas</label><input id="gKode" maxlength="16" placeholder="${ONLINE()?'misal LMB-7K2Q':'misal LEMBUR9A (ketik * untuk semua)'}" autocomplete="off" style="text-transform:uppercase">
+  <label for="gPin">PIN guru</label><input id="gPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="current-password"></div>
+  <p class="small">${ONLINE()?'Belum punya kelas? Buat dulu dengan tombol di bawah.':'Mode lokal: hanya menampilkan siswa di perangkat ini. PIN awal: 1234.'}</p>
+  <div class="row"><button id="gMasuk">Masuk sebagai Guru ▶</button><button class="alt" id="gKeBuat">➕ Buat Kelas Baru</button></div>`}`;
  $('login').classList.add('on');
- $('loginCard').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tabLogin=b.dataset.tab;showLogin()});
- if(tabLogin==='siswa'){if(P)$('lLanjut').onclick=()=>{loadProfile(akt);masukSiswa()};
-  $('lMasuk').onclick=()=>{const nama=$('lNama').value.trim().replace(/\s+/g,' '),kelas=$('lKelas').value.trim().toUpperCase(),absen=$('lAbsen').value.trim(),kode=($('lKode').value.trim().toUpperCase()||'UMUM');
-   if(nama.length<3)return showLoginErr('Tulis nama lengkapmu dulu (minimal 3 huruf).');if(!kelas)return showLoginErr('Tulis kelasmu dulu, misalnya 9A.');
-   const id=profId(kode,kelas,nama);loadProfile(id,{name:nama,kelas,absen,kode});save();masukSiswa()};
-  [$('lNama'),$('lKelas'),$('lAbsen'),$('lKode')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('lMasuk').click()})}
- else{$('gMasuk').onclick=()=>{const kode=$('gKode').value.trim().toUpperCase(),pin=$('gPin').value.trim();if(!kode)return showLoginErr('Isi kode kelas dulu (ketik * untuk melihat semua kelas).');openGuru(kode,pin)};
-  [$('gKode'),$('gPin')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('gMasuk').click()})}}
-function showLoginErr(m){showLogin(m)}
+ c.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tabLogin=b.dataset.tab;modeGuru='masuk';showLogin()});
+ const enter=(ids,btn)=>ids.forEach(i=>$(i).onkeydown=e=>{if(e.key==='Enter')$(btn).click()});
+ if(tabLogin==='siswa'){$('lMasuk').onclick=loginSiswa;enter(['lNama','lKelas','lAbsen','lKode'],'lMasuk')}
+ else if(modeGuru==='buat'){$('bKeMasuk').onclick=()=>{modeGuru='masuk';showLogin()};$('bBuat').onclick=buatKelas;enter(['bGuru','bKelas','bPin','bPin2'],'bBuat')}
+ else{$('gKeBuat').onclick=()=>{modeGuru='buat';showLogin()};$('gMasuk').onclick=()=>{const kode=$('gKode').value.trim().toUpperCase(),pin=$('gPin').value.trim();if(!kode)return showLogin('Isi kode kelas dulu.');openGuru(kode,pin)};enter(['gKode','gPin'],'gMasuk')}}
+function sibuk(btn,teks){const b=$(btn);if(b){b.disabled=true;b.textContent=teks}}
+async function loginSiswa(){const nama=$('lNama').value.trim().replace(/\s+/g,' '),kelas=$('lKelas').value.trim().toUpperCase(),absen=$('lAbsen').value.trim(),kode=($('lKode').value.trim().toUpperCase()||(ONLINE()?'':'UMUM'));
+ if(nama.length<3)return showLogin('Tulis nama lengkapmu dulu (minimal 3 huruf).');if(!kelas)return showLogin('Tulis kelasmu dulu, misalnya 9A.');
+ const id=profId(kode,kelas,nama);
+ if(ONLINE()){if(!kode)return showLogin('Isi kode kelas dari gurumu dulu.');sibuk('lMasuk','Memeriksa…');
+  try{const k=await api('cekKelas',{kode});if(!k.ok)return showLogin(k.pesan);KELAS_INFO=k;
+   const p=await api('progres',{kode,kelas,nama});let lama=null;try{lama=p.ok&&p.progres?JSON.parse(p.progres):null}catch(e){}
+   loadProfile(id,{name:nama,kelas,absen,kode},lama)}catch(e){return showLogin('Gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.')}}
+ else loadProfile(id,{name:nama,kelas,absen,kode});
+ BANK=await muatBank(kode);save();masukSiswa()}
+async function buatKelas(){const guru=$('bGuru').value.trim(),kelas=$('bKelas').value.trim(),pin=$('bPin').value.trim(),pin2=$('bPin2').value.trim();
+ if(guru.length<3)return showLogin('Tulis nama guru dulu.');if(!kelas)return showLogin('Tulis nama kelas dulu.');if(!/^\d{4,8}$/.test(pin))return showLogin('PIN harus 4–8 angka.');if(pin!==pin2)return showLogin('PIN dan ulangi PIN belum sama.');
+ sibuk('bBuat','Membuat kelas…');
+ try{const r=await api('buatKelas',{nama_guru:guru,nama_kelas:kelas,pin},true);if(!r.ok)return showLogin(r.pesan);
+  $('loginCard').innerHTML=`<h1>Kelas berhasil dibuat 🎉</h1><div class="story" style="text-align:center"><div class="small">Kode kelas untuk siswa</div><div class="kodebig">${esc(r.kode)}</div><div class="small">${esc(r.kelas)} • ${esc(r.guru)}</div></div>
+  <p>Bagikan <b>kode kelas</b> ini ke siswa. Simpan juga <b>PIN</b>-mu baik-baik. PIN tidak bisa dilihat lagi, hanya bisa diganti dari dasbor.</p>
+  <div class="row"><button id="kSalin">📋 Salin pesan untuk siswa</button><button class="alt" id="kMasuk">Masuk ke Dasbor ▶</button></div>`;
+  $('kSalin').onclick=()=>salinTeks(pesanKelas(r.kode,r.kelas));$('kMasuk').onclick=()=>openGuru(r.kode,pin)}
+ catch(e){showLogin('Gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.')}}
+const pesanKelas=(kode,kelas)=>`Assalamu'alaikum, anak-anak ${kelas}. Ayo belajar SPLDV lewat game Lemburverse!\nBuka: ${location.href.split('?')[0].split('#')[0]}\nPilih "Siswa", isi nama lengkap, kelas, dan kode kelas: ${kode}`;
+async function salinTeks(t){try{await navigator.clipboard.writeText(t);toastIn('Pesan tersalin. Tempel di grup WhatsApp kelas.')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toastIn('Pesan tersalin.')}catch(e2){toastIn('Salin manual: '+t)}ta.remove()}}
+function toastIn(t){const g=document.body.classList.contains('gate');document.body.classList.remove('gate');toast(t);if(g)setTimeout(()=>document.body.classList.add('gate'),2300)}
 function masukSiswa(){document.body.classList.remove('gate');$('login').classList.remove('on');hud();drawPv();cekLencana();
  if(!S.started){$('pvName').textContent=S.name;swatch($('swIket'),IKET,'iket');swatch($('swBaju'),BAJU,'baju');$('start').classList.add('on');drawPv()}
  else{toast('Sampurasun, '+S.name+'!');if(!S.video)openVideo(true)}}
+async function keluarSiswa(){const c=$('misCard');vStop();
+ c.innerHTML=`<h2>🚪 Keluar dari Lemburverse</h2><p>${ONLINE()?'Progresmu akan disimpan ke kelas, lalu dihapus dari perangkat ini supaya tidak bisa dilihat orang lain. Kamu bisa melanjutkan nanti dengan nama, kelas, dan kode kelas yang sama.':'Data pengerjaanmu akan dihapus dari perangkat ini supaya tidak bisa dilihat temanmu. Nilai akhirmu tetap tercatat untuk guru di perangkat ini.'}</p><div class="row"><button class="alt" id="kYa">Ya, keluar</button><button class="ghost" id="kBatal">Batal</button></div><div class="fb" id="kFb"></div>`;
+ $('mis').classList.add('on');$('kBatal').onclick=()=>$('mis').classList.remove('on');
+ $('kYa').onclick=async()=>{sibuk('kYa','Menyimpan…');if(ONLINE()){const ok=await kirimNilai();if(!ok){$('kFb').className='fb bad';$('kFb').textContent='Progres belum tersimpan karena koneksi bermasalah. Periksa internet lalu tekan "Ya, keluar" lagi.';$('kYa').disabled=false;$('kYa').textContent='Ya, keluar';return}}
+  delete PROF[S.id];try{localStorage.setItem(PKEY,JSON.stringify(PROF))}catch(e){}S=blank();BANK=[];M=null;A=null;$('mis').classList.remove('on');tabLogin='siswa';showLogin({ok:true,t:'Kamu sudah keluar. Sampai jumpa lagi, Jawara!'})}}
 const rank=x=>x>=350?'Jawara Lembur':x>=200?'Gold':x>=100?'Silver':'Bronze';
 function hud(){$('hName').textContent=S.name;$('hXp').textContent=S.xp;$('hRank').textContent=rank(S.xp);$('hDone').textContent=Object.keys(S.done).length+'/5';$('bSuara').textContent=S.sound===false?'🔇':'🔊';$('bSuara').setAttribute('aria-label',S.sound===false?'Nyalakan suara':'Matikan suara')}
 const CORE=['pasar','loket','leuit','jembatan'];
@@ -480,19 +547,20 @@ const jwbBenar=t=>t.t==='mc'?t.opts[0]:t.t==='num'?(t.pre==='Rp'?rp(t.ans):t.ans
 function answer(ok,val){const t=M.tasks[M.i];if(M.ans[M.i])return;M.ans[M.i]={ok,val};if(!ok){S.err[t.stage]++;M.err++}save();angklung(ok?[784,1047]:[330,262]);renderTask()}
 function renderTask(){
  const t=M.tasks[M.i],c=$('misCard'),a=M.ans[M.i],last=M.i===M.tasks.length-1;
- let h=`<h2>${esc(M.title)}</h2>${M.id==='jembatan'?'':gatesHTML(t.stage)}<div class="story small">${M.story}</div>
+ let h=`${xbtn('tX')}<h2>${esc(M.title)}</h2>${M.id==='jembatan'?'':gatesHTML(t.stage)}<div class="story small">${M.story}</div>
  <div class="qnav">${M.tasks.map((_,k)=>`<i class="${M.ans[k]?(M.ans[k].ok?'ok':'no'):''}${k===M.i?' now':''}">${k+1}</i>`).join('')}</div>`;
  if(t.t==='mc'){if(!t.order)t.order=shuffle(t.opts.map((o,k)=>k));
-  h+=`<p><b>${t.q}</b></p><div class="opts">${t.order.map(k=>`<button data-k="${k}" class="${a?(k===0?'pil-ok':(a.val===k?'pil-no':'')):''}" ${a?'disabled':''}>${t.opts[k]}</button>`).join('')}</div>`}
+  h+=`<p><b>${t.q}</b></p><div class="opts">${t.order.map(k=>`<button data-k="${k}" class="${a?(M.review&&k===0?'pil-ok':(a.val===k?(a.ok?'pil-ok':'pil-no'):'')):''}" ${a?'disabled':''}>${t.opts[k]}</button>`).join('')}</div>`}
  if(t.t==='num')h+=`<p><b>${t.q}</b></p><div class="row">${t.pre?`<span>${t.pre}</span>`:''}<input id="ans" inputmode="none" autocomplete="off" placeholder="ketik / pakai tombol" ${a?`value="${esc(a.val)}" disabled`:''}><span class="live" id="live"></span></div>${a?'':(t.pre==='Rp'?'<p class="small">Tulis harga lengkap, misalnya 6000 atau 6.000 (boleh juga 6rb).</p>':'')+padHTML(true)}`;
  if(t.t==='ord'){if(a)h+=`<p><b>${t.q}</b></p>`;else{M.ordSel=[];if(!t.order)t.order=shuffle(t.items.map((o,k)=>k));h+=`<p><b>${t.q}</b></p><div class="opts" id="ordBox">${t.order.map(k=>`<button data-k="${k}">${t.items[k]}</button>`).join('')}</div><p class="small">Ketuk langkah pertama dulu. Sekali salah urutan, jawaban langsung dinilai.</p>`}}
- if(t.t==='graph'){const g=M.graph,v=a?[g.s,g.s,-g.d,g.d]:['','','',''];const inp=(id,k)=>`<input id="${id}" inputmode="none" style="width:80px" ${a?`value="${v[k]}" disabled`:''}>`;
+ if(t.t==='graph'){const g=M.graph,v=a?(M.review||a.ok?[g.s,g.s,-g.d,g.d]:(Array.isArray(a.val)?a.val:['','','',''])):['','','',''];const inp=(id,k)=>`<input id="${id}" inputmode="none" style="width:80px" ${a?`value="${v[k]}" disabled`:''}>`;
   h+=`<p><b>Lengkapi tabel titik potong sumbu, lalu gambarkan grafiknya.</b></p><table><tr><th>Persamaan</th><th>x = 0 → y</th><th>y = 0 → x</th></tr><tr><td>x + y = ${g.s}</td><td>${inp('g1',0)}</td><td>${inp('g2',1)}</td></tr><tr><td>x − y = ${g.d}</td><td>${inp('g3',2)}</td><td>${inp('g4',3)}</td></tr></table>
   ${a?'':`<p class="small">Ketuk kotak dulu, lalu isi dengan tombol angka (ada tombol − untuk bilangan negatif). Periksa dulu sebelum menekan tombol, karena jawaban hanya dinilai sekali.</p>${padHTML(false)}<div class="row"><button id="ok">Gambar Grafik & Cek</button></div>`}<canvas id="gcv" width="420" height="420"></canvas>`}
- let fb='';if(a){fb=a.ok?`<div class="fb good">✅ Benar! ${t.t==='graph'?'Grafik tergambar, perhatikan titik potongnya.':''}</div>`:`<div class="fb bad">❌ Jawabanmu belum tepat. ${t.why||''}${t.t==='graph'?` Isian yang benar: ${g2txt(M.graph)}.`:`<br><b>Jawaban yang benar:</b> ${jwbBenar(t)}`}</div>`}
+ let fb='';if(a){fb=a.ok?`<div class="fb good">✅ Benar! ${t.t==='graph'?'Grafik tergambar, perhatikan titik potongnya.':''}</div>`:(M.review?`<div class="fb bad">❌ Jawabanmu belum tepat. ${t.why||''}${t.t==='graph'?` Isian yang benar: ${g2txt(M.graph)}.`:`<br><b>Jawaban yang benar:</b> ${jwbBenar(t)}`}</div>`:`<div class="fb bad">❌ Jawabanmu belum tepat. Jawaban yang benar dan pembahasannya bisa kamu lihat setelah misi selesai.${t.t==='graph'?' Grafik digambar oleh Aki supaya kamu bisa melanjutkan.':''}</div>`)}
  h+=fb||'<div class="fb" id="fb"></div>';
- h+=`<div class="row nav">${M.i>0?'<button class="ghost" id="tPrev">◀ Kembali</button>':''}${a?`<button id="tNext">${last?(M.review?'Kembali ke hasil ✓':'Selesai, lihat nilai ✓'):'Lanjut ▶'}</button>`:'<span class="small">Jawab soal ini untuk bisa lanjut.</span>'}</div>`;
+ h+=`<div class="row nav">${M.i>0?'<button class="ghost" id="tPrev">◀ Kembali</button>':''}${a?`<button id="tNext">${last?(M.review?'Kembali ke hasil ✓':'Selesai, lihat nilai ✓'):'Lanjut ▶'}</button>`:'<span class="small">Jawab soal ini untuk bisa lanjut.</span>'}</div><div id="xKonfirm"></div>`;
  c.innerHTML=h;c.scrollTop=0;
+ pasangX('tX',M.review?null:'Keluar dari misi? Jawaban di babak ini tidak disimpan.',()=>{if(M.review)finish();else{M=null;$('mis').classList.remove('on')}});
  if(M.i>0)$('tPrev').onclick=()=>{M.i--;renderTask()};
  if(a)$('tNext').onclick=()=>{if(last)return finish();M.i++;renderTask()};
  if(t.t==='graph'){plot(a?M.graph:null)}
@@ -516,13 +584,14 @@ function finish(){const total=M.tasks.length,benar=M.ans.filter(a=>a&&a.ok).leng
   S.done[M.id]=true;S.nilai=S.nilai||{};S.nilai[M.id]=Math.max(S.nilai[M.id]||0,nilai);if(benar===total){S.perfect=S.perfect||{};S.perfect[M.id]=true}
   S.xp+=gain;M.gain=gain;M.first=first;M.nilai=nilai;M.review=true;save();hud();
   if(coreDone()===4&&first)setTimeout(()=>toast('🏆 4 misi selesai! Temui Abah Lurah di Bale Desa untuk Arena Jawara.'),2400);cekLencana();
-  angklung(nilai>=75?[523,659,784,1047]:[523,494,440])}
- $('misCard').innerHTML=`<h2>${nilai>=75?'🎉 Misi Selesai!':'💪 Misi Selesai, Ayo Lebih Teliti!'}</h2>
+  selebrasi(`Misi telah selesai! Selamat, ${S.name}.`+(nilai>=75?' Kerja yang hebat!':' Ayo lihat pembahasannya supaya lebih teliti.'),nilai>=75,'misi-selesai')}
+ $('misCard').innerHTML=`${xbtn('mXend')}<h2>${nilai>=75?'🎉 Misi Selesai!':'💪 Misi Selesai, Ayo Lebih Teliti!'}</h2>
  <div class="story" style="text-align:center"><div class="small">Nilai misi</div><div style="font-size:56px;font-weight:800;line-height:1;color:${nilai>=75?'var(--hijau)':'var(--merah)'}">${nilai}</div><div class="small">Benar ${benar} dari ${total} soal • KKTP 75</div></div>
  <div class="qnav big">${M.tasks.map((_,k)=>`<i class="${M.ans[k].ok?'ok':'no'}">${k+1}</i>`).join('')}</div>
  <p>Kamu mendapat <b>${M.gain} XP</b>${M.first?'':' (misi ulangan)'}. Pangkatmu sekarang: <b>${rank(S.xp)}</b>.</p>
- <div class="row"><button class="ghost" id="mReview">📖 Lihat pembahasan</button><button class="alt" id="mAgain">Main lagi (soal baru)</button><button id="mOk">Kembali ke kampung</button></div>`;
- $('mOk').onclick=()=>$('mis').classList.remove('on');$('mAgain').onclick=()=>openMission(M.id);$('mReview').onclick=()=>{M.i=0;renderTask()}}
+ <div id="sertif"></div><div class="row"><button class="ghost" id="mReview">📖 Lihat pembahasan</button><button class="alt" id="mAgain">Main lagi (soal baru)</button><button id="mOk">Kembali ke kampung</button></div>`;
+ {const n=NPC.find(n=>n.id===M.id);tampilSertifikat('misi',{judul:M.title.replace(/^[^A-Za-z0-9]+/,''),npc:n.name,peran:n.role,nilai,benar:benar+' / '+total,slug:M.id})}
+ $('mOk').onclick=()=>$('mis').classList.remove('on');$('mXend').onclick=()=>$('mis').classList.remove('on');$('mAgain').onclick=()=>openMission(M.id);$('mReview').onclick=()=>{M.i=0;renderTask()}}
 // ---------- arena jawara ----------
 const ARENA=[
  ()=>{const x=rnd(8,20),y=rnd(3,12),n=x+y,r=2*x+4*y;return{story:`Di tempat parkir Curug Cimahi terdapat ${n} kendaraan yang terdiri atas sepeda motor dan mobil. Jumlah roda seluruhnya ${r} buah. Berapa banyak sepeda motor dan mobil di tempat parkir itu?`,lx:'Banyak sepeda motor',ly:'Banyak mobil',x,y,suf:'buah',model:`x + y = ${n} dan 2x + 4y = ${r}`}},
@@ -536,59 +605,85 @@ let A=null;
 function openArena(){const c=$('misCard'),sisa=4-coreDone();
  if(sisa>0){c.innerHTML=`<h2>⚔️ Arena Jawara</h2><p><b>Abah Lurah</b> (Kepala Lembur): "Sampurasun, ${esc(S.name)}! Arena Jawara hanya untuk yang sudah membantu semua warga. Selesaikan dulu <b>${sisa} misi lagi</b>, ya."</p><p>Misi yang belum selesai: ${CORE.filter(k=>!S.done[k]).map(k=>'<b>'+esc(NPC.find(n=>n.id===k).name)+'</b>').join(', ')}.</p><div class="row"><button data-x>Siap, Abah!</button></div>`;
   $('mis').classList.add('on');c.querySelector('[data-x]').onclick=()=>$('mis').classList.remove('on');return}
- const best=(S.arena||{}).best||0;
- c.innerHTML=`<h2>⚔️ Arena Jawara</h2><p><b>Abah Lurah</b>: "Hebat, ${esc(S.name)}! Semua warga sudah kamu bantu. Sekarang buktikan bahwa kamu pantas menjadi Jawara Lembur."</p>
- <div class="story"><b>Aturan Arena</b><ul style="margin:6px 0 0"><li>Ada <b>5 soal cerita</b> SPLDV yang berbeda-beda.</li><li>Salin soal ke buku tulis, kerjakan dengan langkah Polya dan metode yang kamu pilih, lalu masukkan nilai kedua variabelnya.</li><li>Setiap soal hanya bisa dijawab <b>satu kali</b>. Jawaban benar bernilai <b>20 poin</b>.</li><li>Gunakan tombol Kembali dan Lanjut untuk berpindah soal.</li><li>Nilai minimal <b>75</b> untuk mendapat <b>Piagam Jawara</b>. Nilaimu otomatis masuk ke papan juara kelas.</li></ul></div>
+ const best=(S.arena||{}).best||0,n=BANK.length||5;
+ c.innerHTML=`${xbtn('aXintro')}<h2>⚔️ Arena Jawara</h2><p><b>Abah Lurah</b>: "Hebat, ${esc(S.name)}! Semua warga sudah kamu bantu. Sekarang buktikan bahwa kamu pantas menjadi Jawara Lembur."</p>
+ <div class="story"><b>Aturan Arena</b><ul style="margin:6px 0 0"><li>Ada <b>${n} soal</b>${BANK.length?' dari gurumu':' cerita SPLDV'}.</li><li>Salin soal ke buku tulis, kerjakan dengan langkah Polya, lalu masukkan jawabanmu.</li><li>Setiap soal hanya bisa dijawab <b>satu kali</b>. Jawaban benar dan pembahasannya ditampilkan setelah Arena selesai.</li><li>Gunakan tombol Kembali dan Lanjut untuk berpindah soal, atau ✖ untuk keluar kapan saja.</li><li>Nilai minimal <b>75</b> untuk mendapat <b>Piagam Jawara</b>. Nilaimu otomatis masuk ke papan juara kelas.</li></ul></div>
  ${best?`<p class="small">Nilai terbaikmu sejauh ini: <b>${best}</b>.</p>`:''}<div class="row"><button id="aGo">Mulai Arena ▶</button>${best>=75?'<button class="alt" id="aPiagam">🎓 Lihat Piagam</button>':''}<button class="ghost" data-x>Nanti saja</button></div>`;
- $('mis').classList.add('on');$('aGo').onclick=startArena;if(best>=75)$('aPiagam').onclick=showPiagam;c.querySelector('[data-x]').onclick=()=>$('mis').classList.remove('on')}
-function startArena(){A={qs:shuffle(ARENA).slice(0,5).map(g=>g()),i:0,ans:[],done:false};renderArena()}
-const arenaVal=(q,v)=>q.pre?rp(v):v+' '+q.suf;
-function renderArena(){const q=A.qs[A.i],c=$('misCard'),a=A.ans[A.i],last=A.i===A.qs.length-1,score=A.ans.filter(x=>x&&x.ok).length*20;
- const unit=q.pre?'':`<span>${q.suf}</span>`,rpx=q.pre?'<span>Rp</span>':'';
- c.innerHTML=`<div class="arena-top"><span>⚔️ Soal ${A.i+1} dari ${A.qs.length}</span><span class="dots">${A.qs.map((_,k)=>`<i class="${A.ans[k]?(A.ans[k].ok?'ok':'no'):''}${k===A.i?' now':''}"></i>`).join('')}</span><span>Poin: ${score}</span></div>
- <div class="story">${q.story}</div><p class="small">Tulis di buku: diketahui, ditanya, pemisalan, model matematika, langkah penyelesaian, pemeriksaan, dan kesimpulan.</p>
- <div class="ans2"><label for="ax">${q.lx}</label><div class="row" style="margin:0">${rpx}<input id="ax" inputmode="none" autocomplete="off" ${a?`value="${esc(a.sx)}" disabled`:''}>${unit}</div>
- <label for="ay">${q.ly}</label><div class="row" style="margin:0">${rpx}<input id="ay" inputmode="none" autocomplete="off" ${a?`value="${esc(a.sy)}" disabled`:''}>${unit}</div></div>
- ${a?(a.ok?`<div class="fb good">✅ Benar! +20 poin.</div>`:`<div class="fb bad">❌ Jawabanmu belum tepat.<br>Misalkan x = ${q.lx.toLowerCase()} dan y = ${q.ly.toLowerCase()}. Model matematikanya <b>${q.model}</b>, sehingga ${q.lx.toLowerCase()} <b>${arenaVal(q,q.x)}</b> dan ${q.ly.toLowerCase()} <b>${arenaVal(q,q.y)}</b>.</div>`)
-  :`${q.pre?'<p class="small">Tulis harga lengkap, misalnya 2500 atau 2.500.</p>':''}<p class="small">Ketuk kotak dulu, lalu isi dengan tombol angka. Periksa lagi sebelum menekan Cek, karena jawaban hanya dinilai sekali.</p>${padHTML(true)}<div class="fb" id="fb"></div>`}
- <div class="row nav">${A.i>0?'<button class="ghost" id="aPrev">◀ Kembali</button>':''}${a?`<button id="aNext">${last?(A.done?'Kembali ke hasil ✓':'Selesai, lihat nilai ✓'):'Lanjut ▶'}</button>`:'<span class="small">Jawab soal ini untuk bisa lanjut.</span>'}</div>`;
- c.scrollTop=0;if(A.i>0)$('aPrev').onclick=()=>{A.i--;renderArena()};
+ $('mis').classList.add('on');$('aGo').onclick=startArena;if(best>=75)$('aPiagam').onclick=showPiagam;
+ const tutup=()=>$('mis').classList.remove('on');c.querySelector('[data-x]').onclick=tutup;$('aXintro').onclick=tutup}
+function startArena(){const qs=BANK.length?BANK.map(q=>Object.assign({},q)):shuffle(ARENA).slice(0,5).map(g=>g()).map(q=>({tipe:'cerita',teks:q.story,lx:q.lx,ly:q.ly,pre:q.pre||'',suf:q.suf||'',x:q.x,y:q.y,model:q.model,bahas:''}));
+ qs.forEach(q=>{if(q.tipe==='pg'&&!q.order)q.order=shuffle([0,1,2,3])});A={qs,i:0,ans:[],done:false};renderArena()}
+const arenaVal=(q,v)=>q.pre==='Rp'?rp(+v):v+(q.suf?' '+q.suf:'');
+function kunciArena(q){return q.tipe==='cerita'?`${esc(q.lx)} <b>${arenaVal(q,q.x)}</b> dan ${esc(q.ly).toLowerCase()} <b>${arenaVal(q,q.y)}</b>`:q.tipe==='pg'?`<b>${esc(q.opsi[q.kunci])}</b>`:`<b>${arenaVal(q,q.jawab)}</b>`}
+function renderArena(){const q=A.qs[A.i],c=$('misCard'),a=A.ans[A.i],last=A.i===A.qs.length-1,rev=A.done;
+ const inp=(id,lab,val)=>`<label for="${id}">${esc(lab)}</label><div class="row" style="margin:0">${q.pre==='Rp'?'<span>Rp</span>':''}<input id="${id}" inputmode="none" autocomplete="off" ${a?`value="${esc(val)}" disabled`:''}>${q.pre!=='Rp'&&q.suf?`<span>${esc(q.suf)}</span>`:''}</div>`;
+ let body=`<div class="story">${esc(q.teks)}</div>`;
+ if(q.tipe==='cerita')body+=`<p class="small">Tulis di buku: diketahui, ditanya, pemisalan, model matematika, langkah penyelesaian, pemeriksaan, dan kesimpulan.</p><div class="ans2">${inp('ax',q.lx,a&&a.sx)}${inp('ay',q.ly,a&&a.sy)}</div>`;
+ if(q.tipe==='isian')body+=`<div class="ans2">${inp('ax','Jawaban',a&&a.sx)}</div>`;
+ if(q.tipe==='pg')body+=`<div class="opts">${q.order.map(k=>`<button data-k="${k}" class="${a?(rev&&k===q.kunci?'pil-ok':(a.val===k?(a.ok?'pil-ok':'pil-no'):'')):''}" ${a?'disabled':''}>${esc(q.opsi[k])}</button>`).join('')}</div>`;
+ let fb='';
+ if(a&&!rev)fb=a.ok?'<div class="fb good">✅ Jawabanmu benar!</div>':'<div class="fb bad">❌ Jawabanmu belum tepat. Jawaban yang benar dan pembahasannya bisa kamu lihat setelah Arena selesai.</div>';
+ if(a&&rev)fb=`<div class="fb ${a.ok?'good':'bad'}">${a.ok?'✅ Benar.':'❌ Belum tepat.'} <b>Jawaban yang benar:</b> ${kunciArena(q)}.<br><b>Pembahasan:</b> ${esc(q.bahas||bahasOtomatis(q))}</div>`;
+ c.innerHTML=`${xbtn('aX')}<div class="arena-top"><span>⚔️ Soal ${A.i+1} dari ${A.qs.length}</span><span class="dots">${A.qs.map((_,k)=>`<i class="${A.ans[k]?(A.ans[k].ok?'ok':'no'):''}${k===A.i?' now':''}"></i>`).join('')}</span><span>${rev?'Pembahasan':'Soal terjawab: '+A.ans.filter(Boolean).length}</span></div>${body}
+ ${a?fb:`${q.tipe!=='pg'?`${q.pre==='Rp'?'<p class="small">Tulis harga lengkap, misalnya 2500 atau 2.500.</p>':''}<p class="small">Ketuk kotak dulu, lalu isi dengan tombol angka. Periksa lagi sebelum menekan Cek, karena jawaban hanya dinilai sekali.</p>${padHTML(true)}`:'<p class="small">Pilih satu jawaban. Jawaban hanya dinilai sekali.</p>'}<div class="fb" id="fb"></div>`}
+ <div class="row nav">${A.i>0?'<button class="ghost" id="aPrev">◀ Kembali</button>':''}${a?`<button id="aNext">${last?(rev?'Kembali ke hasil ✓':'Selesai, lihat nilai ✓'):'Lanjut ▶'}</button>`:'<span class="small">Jawab soal ini untuk bisa lanjut.</span>'}</div><div id="xKonfirm"></div>`;
+ c.scrollTop=0;pasangX('aX',rev?null:'Keluar dari Arena? Jawaban di babak ini tidak disimpan.',()=>{rev?finishArena():$('mis').classList.remove('on')});
+ if(A.i>0)$('aPrev').onclick=()=>{A.i--;renderArena()};
  if(a){$('aNext').onclick=()=>{if(last)return finishArena();A.i++;renderArena()};return}
- const go=()=>{const sx=$('ax').value,sy=$('ay').value,vx=num(sx),vy=num(sy),f=$('fb');
-  if(isNaN(vx)||isNaN(vy)){f.className='fb bad';f.textContent='Isi kedua kotak dengan angka dulu, ya.';return}
-  const ok=vx===q.x&&vy===q.y;A.ans[A.i]={ok,sx,sy};angklung(ok?[784,1047]:[330,262]);renderArena()};
- bindPad(c,go);[$('ax'),$('ay')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});if(matchMedia('(pointer:fine)').matches){$('ax').inputMode='decimal';$('ay').inputMode='decimal';$('ax').focus()}}
-function finishArena(){const benar=A.ans.filter(x=>x&&x.ok).length,sc=benar*20,ar=S.arena=S.arena||{best:0,last:0,tries:0};
- if(!A.done){A.done=true;const firstPass=sc>=75&&!S.done.arena;ar.tries++;ar.last=sc;ar.best=Math.max(ar.best,sc);A.gain=firstPass?150:Math.round(sc/5);if(sc>=75)S.done.arena=true;S.xp+=A.gain;save();hud();angklung(sc>=75?[523,659,784,1047,1319]:[523,494,440]);cekLencana()}
- $('misCard').innerHTML=`<h2>${sc>=75?'🏆 Selamat, Jawara!':'💪 Terus Berlatih!'}</h2><div class="story" style="text-align:center"><div class="small">Nilai Arena Jawara</div><div style="font-size:64px;font-weight:800;line-height:1;color:${sc>=75?'var(--hijau)':'var(--merah)'}">${sc}</div><div class="small">Benar ${benar} dari ${A.qs.length} soal • KKTP 75</div></div>
+ const simpan=(ok,o)=>{A.ans[A.i]=Object.assign({ok},o);angklung(ok?[784,1047]:[330,262]);renderArena()};
+ if(q.tipe==='pg'){c.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>simpan(+b.dataset.k===q.kunci,{val:+b.dataset.k}));return}
+ const go=()=>{const f=$('fb'),sx=$('ax').value,vx=num(sx);
+  if(q.tipe==='cerita'){const sy=$('ay').value,vy=num(sy);if(isNaN(vx)||isNaN(vy)){f.className='fb bad';f.textContent='Isi kedua kotak dengan angka dulu, ya.';return}simpan(vx===+q.x&&vy===+q.y,{sx,sy})}
+  else{if(isNaN(vx)){f.className='fb bad';f.textContent='Isi jawabannya dengan angka dulu, ya.';return}simpan(vx===+q.jawab,{sx})}};
+ bindPad(c,go);c.querySelectorAll('.ans2 input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});if(matchMedia('(pointer:fine)').matches){c.querySelectorAll('.ans2 input').forEach(i=>i.inputMode='decimal');$('ax').focus()}}
+function finishArena(){const benar=A.ans.filter(x=>x&&x.ok).length,sc=Math.round(benar/A.qs.length*100),ar=S.arena=S.arena||{best:0,last:0,tries:0};
+ const pertama=!A.done;
+ if(pertama){A.done=true;const firstPass=sc>=75&&!S.done.arena;ar.tries++;ar.last=sc;ar.best=Math.max(ar.best,sc);A.gain=firstPass?150:Math.round(sc/5);if(sc>=75)S.done.arena=true;S.xp+=A.gain;save();hud();cekLencana()}
+ $('misCard').innerHTML=`${xbtn('aXend')}<h2>${sc>=75?'🏆 Selamat, Jawara!':'💪 Arena Selesai, Terus Berlatih!'}</h2><div class="story" style="text-align:center"><div class="small">Nilai Arena Jawara</div><div style="font-size:64px;font-weight:800;line-height:1;color:${sc>=75?'var(--hijau)':'var(--merah)'}">${sc}</div><div class="small">Benar ${benar} dari ${A.qs.length} soal • KKTP 75</div></div>
  <div class="qnav big">${A.qs.map((_,k)=>`<i class="${A.ans[k].ok?'ok':'no'}">${k+1}</i>`).join('')}</div>
  <p>${sc>=75?`Abah Lurah: "Luar biasa! Kamu resmi menjadi <b>Jawara Lembur</b>. Ini piagammu."`:`Abah Lurah: "Belum mencapai 75. Lihat pembahasannya, tonton lagi video materi, lalu coba lagi ya."`}</p><p>Kamu mendapat <b>${A.gain} XP</b>. Pangkat: <b>${rank(S.xp)}</b>.</p>
- <div class="row">${ar.best>=75?'<button id="aPiagam">🎓 Lihat & Unduh Piagam</button>':''}<button class="ghost" id="aReview">📖 Lihat pembahasan</button><button class="alt" id="aAgain">Ulangi Arena (soal baru)</button><button class="ghost" id="aOk">Kembali ke kampung</button></div>`;
- if(ar.best>=75)$('aPiagam').onclick=showPiagam;$('aReview').onclick=()=>{A.i=0;renderArena()};$('aAgain').onclick=startArena;$('aOk').onclick=()=>$('mis').classList.remove('on')}
-// ---------- piagam ----------
-async function buatPiagam(){try{await document.fonts.load('800 40px "Baloo 2"');await document.fonts.load('500 20px "Baloo 2"')}catch(e){}
+ <div id="sertif"></div>
+ <div class="row"><button class="ghost" id="aReview">📖 Lihat pembahasan</button><button class="alt" id="aAgain">Ulangi Arena</button><button class="ghost" id="aOk">Kembali ke kampung</button></div>`;
+ $('aReview').onclick=()=>{A.i=0;renderArena()};$('aAgain').onclick=startArena;const tutup=()=>$('mis').classList.remove('on');$('aOk').onclick=tutup;$('aXend').onclick=tutup;
+ if(pertama){selebrasi(sc>=75?`Arena selesai! Selamat ${S.name}, kamu resmi menjadi Jawara Lembur.`:'Arena telah selesai. Ayo lihat pembahasannya dan coba lagi.',sc>=75)}
+ if(ar.best>=75)tampilSertifikat('piagam')}
+// ---------- tombol tutup, selebrasi, sertifikat & piagam ----------
+const xbtn=id=>`<button class="xbtn" id="${id}" aria-label="Tutup" title="Tutup">✖</button>`;
+function pasangX(id,konfirm,tutup){const b=$(id);if(!b)return;b.onclick=()=>{const k=$('xKonfirm');if(!konfirm||!k)return tutup();
+ k.innerHTML=`<div class="xconf" role="alertdialog"><b>${konfirm}</b><div class="row"><button class="alt" id="xYa">Ya, keluar</button><button class="ghost" id="xTidak">Lanjut mengerjakan</button></div></div>`;
+ k.scrollIntoView({block:'nearest'});$('xYa').onclick=tutup;$('xTidak').onclick=()=>{k.innerHTML=''}}}
+function konfeti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const w=document.createElement('div');w.className='konfeti';
+ const warna=['#f4b400','#2e7d32','#c0392b','#1f6f8b','#ad1457','#ef6c00'];
+ for(let i=0;i<70;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=warna[i%warna.length];p.style.animationDelay=Math.random()*.8+'s';p.style.animationDuration=(1.8+Math.random()*1.4)+'s';p.style.transform=`rotate(${Math.random()*360}deg)`;w.appendChild(p)}
+ document.body.appendChild(w);setTimeout(()=>w.remove(),3800)}
+function selebrasi(teks,menang,kunciAudio){angklung(menang?[523,659,784,1047,1319]:[523,659,784,1047]);konfeti();setTimeout(()=>ucap(teks,null,kunciAudio),1500)}
+async function kertas(o){try{await document.fonts.load('800 40px "Baloo 2"');await document.fonts.load('500 20px "Baloo 2"')}catch(e){}
  const W2=1600,H2=1130,c=document.createElement('canvas');c.width=W2;c.height=H2;const x=c.getContext('2d'),F='"Baloo 2", sans-serif';
  x.fillStyle='#fff8ea';x.fillRect(0,0,W2,H2);
- x.strokeStyle='#8d5a2b';x.lineWidth=18;x.strokeRect(30,30,W2-60,H2-60);x.strokeStyle='#f4b400';x.lineWidth=6;x.strokeRect(62,62,W2-124,H2-124);
+ x.strokeStyle='#8d5a2b';x.lineWidth=18;x.strokeRect(30,30,W2-60,H2-60);x.strokeStyle=o.warna||'#f4b400';x.lineWidth=6;x.strokeRect(62,62,W2-124,H2-124);
  x.fillStyle='#8d5a2b';for(const [cx,cy,sx,sy] of [[62,62,1,1],[W2-62,62,-1,1],[62,H2-62,1,-1],[W2-62,H2-62,-1,-1]]){for(let k=0;k<3;k++){x.beginPath();x.moveTo(cx,cy+sy*(30+k*34));x.lineTo(cx+sx*(30+k*34),cy);x.lineTo(cx+sx*(12+k*34),cy);x.lineTo(cx,cy+sy*(12+k*34));x.closePath();x.fill()}}
- x.fillStyle='#2e7d32';x.beginPath();x.arc(W2/2,190,70,0,7);x.fill();x.fillStyle='#f4b400';x.beginPath();x.arc(W2/2,190,56,0,7);x.fill();x.fillStyle='#8d5a2b';x.font=`800 64px ${F}`;x.textAlign='center';x.textBaseline='middle';x.fillText('★',W2/2,194);
- x.textBaseline='alphabetic';x.fillStyle='#2e7d32';x.font=`800 92px ${F}`;x.fillText('PIAGAM JAWARA LEMBUR',W2/2,350);
+ x.fillStyle='#2e7d32';x.beginPath();x.arc(W2/2,190,70,0,7);x.fill();x.fillStyle=o.warna||'#f4b400';x.beginPath();x.arc(W2/2,190,56,0,7);x.fill();x.fillStyle='#8d5a2b';x.font=`800 64px ${F}`;x.textAlign='center';x.textBaseline='middle';x.fillText(o.ikon||'★',W2/2,194);
+ x.textBaseline='alphabetic';let tf=92;x.font=`800 ${tf}px ${F}`;while(x.measureText(o.judul).width>W2-260&&tf>50){tf-=4;x.font=`800 ${tf}px ${F}`}x.fillStyle='#2e7d32';x.fillText(o.judul,W2/2,350);
  x.fillStyle='#8d5a2b';x.font=`700 30px ${F}`;x.fillText('Game Edukasi Lemburverse: Jawara SPLDV',W2/2,405);
  x.fillStyle='#2b1d12';x.font=`500 32px ${F}`;x.fillText('diberikan kepada',W2/2,462);
  let fs=104;x.font=`800 ${fs}px ${F}`;while(x.measureText(S.name).width>W2-360&&fs>50){fs-=6;x.font=`800 ${fs}px ${F}`}x.fillStyle='#8d5a2b';x.fillText(S.name,W2/2,575);
  x.strokeStyle='#f4b400';x.lineWidth=4;x.beginPath();x.moveTo(W2/2-420,605);x.lineTo(W2/2+420,605);x.stroke();
- x.fillStyle='#2b1d12';x.font=`500 32px ${F}`;x.fillText('atas keberhasilannya membantu seluruh warga lembur memecahkan masalah',W2/2,665);
- x.fillText('Sistem Persamaan Linear Dua Variabel dan lulus Arena Jawara',W2/2,710);
- const ar=S.arena||{best:0};const box=(bx,lab,val)=>{x.fillStyle='#f3e6cc';x.fillRect(bx-150,760,300,120);x.strokeStyle='#d6c3a0';x.lineWidth=3;x.strokeRect(bx-150,760,300,120);x.fillStyle='#8d5a2b';x.font=`500 28px ${F}`;x.fillText(lab,bx,805);let vf=46;x.font=`800 ${vf}px ${F}`;while(x.measureText(val).width>270&&vf>22){vf-=2;x.font=`800 ${vf}px ${F}`}x.fillStyle='#2e7d32';x.fillText(val,bx,858)};
- box(W2/2-340,'Nilai Arena',String(ar.best));box(W2/2,'Pangkat',rank(S.xp));box(W2/2+340,'Total XP',String(S.xp));
+ x.fillStyle='#2b1d12';x.font=`500 32px ${F}`;o.baris.forEach((b,k)=>{let bf=32;x.font=`500 ${bf}px ${F}`;while(x.measureText(b).width>W2-240&&bf>20){bf-=2;x.font=`500 ${bf}px ${F}`}x.fillText(b,W2/2,665+k*45)});
+ const box=(bx,lab,val)=>{x.fillStyle='#f3e6cc';x.fillRect(bx-150,760,300,120);x.strokeStyle='#d6c3a0';x.lineWidth=3;x.strokeRect(bx-150,760,300,120);x.fillStyle='#8d5a2b';x.font=`500 28px ${F}`;x.fillText(lab,bx,805);let vf=46;x.font=`800 ${vf}px ${F}`;while(x.measureText(val).width>270&&vf>22){vf-=2;x.font=`800 ${vf}px ${F}`}x.fillStyle='#2e7d32';x.fillText(val,bx,858)};
+ o.kotak.forEach((k,i)=>box(W2/2+(i-(o.kotak.length-1)/2)*340,k[0],String(k[1])));
  const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
- x.fillStyle='#2b1d12';x.font=`500 30px ${F}`;x.textAlign='left';x.fillText('Diberikan pada '+tgl,150,980);
- x.textAlign='center';x.fillText('Abah Lurah',W2-330,960);x.strokeStyle='#2b1d12';x.lineWidth=2;x.beginPath();x.moveTo(W2-470,985);x.lineTo(W2-190,985);x.stroke();x.font=`500 24px ${F}`;x.fillText('Kepala Lembur',W2-330,1018);
+ x.fillStyle='#2b1d12';x.font=`500 30px ${F}`;x.textAlign='left';x.fillText('Diberikan pada '+tgl,150,960);x.font=`500 24px ${F}`;x.fillText('Kelas '+S.kelas+(S.kode&&S.kode!=='UMUM'?' • '+S.kode:''),150,1000);
+ x.textAlign='center';x.font=`500 30px ${F}`;x.fillText(o.ttd[0],W2-330,960);x.strokeStyle='#2b1d12';x.lineWidth=2;x.beginPath();x.moveTo(W2-470,985);x.lineTo(W2-190,985);x.stroke();x.font=`500 24px ${F}`;x.fillText(o.ttd[1],W2-330,1018);
  return c.toDataURL('image/png')}
-async function showPiagam(){const c=$('misCard');c.innerHTML='<h2>🎓 Piagam Jawara</h2><p>Menyiapkan piagam…</p>';$('mis').classList.add('on');
- const url=await buatPiagam();const fn='Piagam-Jawara-'+S.name.replace(/[^a-z0-9]+/gi,'-')+'.png';
- c.innerHTML=`<h2>🎓 Piagam Jawara</h2><img id="piagamImg" src="${url}" alt="Piagam Jawara Lembur atas nama ${esc(S.name)}"><div class="row"><a class="dl" id="aDl" href="${url}" download="${esc(fn)}">⬇️ Unduh Piagam (PNG)</a><button class="ghost" id="aTutup">Tutup</button></div><p class="small">Kirim piagam ini ke gurumu sebagai bukti telah menyelesaikan Lemburverse.</p>`;
- $('aTutup').onclick=()=>$('mis').classList.remove('on')}
+const buatPiagam=()=>kertas({judul:'PIAGAM JAWARA LEMBUR',ikon:'★',baris:['atas keberhasilannya membantu seluruh warga lembur memecahkan masalah','Sistem Persamaan Linear Dua Variabel dan lulus Arena Jawara'],kotak:[['Nilai Arena',(S.arena||{}).best||0],['Pangkat',rank(S.xp)],['Total XP',S.xp]],ttd:['Abah Lurah','Kepala Lembur']});
+const buatSertifikat=i=>kertas({judul:'SERTIFIKAT MISI',ikon:'✓',warna:'#a5d6a7',baris:['telah menyelesaikan misi "'+i.judul+'"','bersama '+i.npc+' dengan langkah pemecahan masalah Polya'],kotak:[['Nilai Misi',i.nilai],['Benar',i.benar],['Pangkat',rank(S.xp)]],ttd:[i.npc,i.peran]});
+async function tampilSertifikat(jenis,info){const box=$('sertif');if(!box)return;box.innerHTML='<p class="small">Menyiapkan sertifikat…</p>';
+ const url=jenis==='piagam'?await buatPiagam():await buatSertifikat(info);if(!$('sertif'))return;
+ const fn=(jenis==='piagam'?'Piagam-Jawara-':'Sertifikat-Misi-'+info.slug+'-')+S.name.replace(/[^a-z0-9]+/gi,'-')+'.png';
+ $('sertif').innerHTML=`<div class="sertif"><img src="${url}" alt="${jenis==='piagam'?'Piagam Jawara Lembur':'Sertifikat misi'} atas nama ${esc(S.name)}"><div class="row"><a class="dl" href="${url}" download="${esc(fn)}">⬇️ Unduh ${jenis==='piagam'?'Piagam':'Sertifikat'}</a><button class="ghost" id="sBagi">📤 Bagikan</button></div></div>`;
+ $('sBagi').onclick=async()=>{try{const b=await (await fetch(url)).blob(),f=new File([b],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Lemburverse'});else toast('Perangkat ini belum mendukung bagikan. Gunakan tombol Unduh.')}catch(e){}}}
+async function showPiagam(){const c=$('misCard');c.innerHTML=`${xbtn('pX')}<h2>🎓 Piagam Jawara</h2><div id="sertif"></div><div class="row"><button class="ghost" id="aTutup">Tutup</button></div><p class="small">Kirim piagam ini ke gurumu sebagai bukti telah menyelesaikan Lemburverse.</p>`;$('mis').classList.add('on');
+ const t=()=>$('mis').classList.remove('on');$('aTutup').onclick=t;$('pX').onclick=t;await tampilSertifikat('piagam')}
 
 // ---------- lencana ----------
 const LENCANA=[
@@ -609,6 +704,32 @@ $('bLencana').onclick=()=>{cekLencana();const got=S.badges||[],best=(S.arena||{}
  $('lencana').classList.add('on');$('lencanaCard').querySelector('[data-close]').onclick=()=>$('lencana').classList.remove('on');
  if(best>=75)$('lPiagam').onclick=()=>{$('lencana').classList.remove('on');showPiagam()}};
 $('bSuara').onclick=()=>{S.sound=S.sound===false;save();hud();if(S.sound)angklung([659,784])};
+
+// ---------- suara narasi bahasa Indonesia ----------
+const AUDIO_DIR='audio/',AUDIO_ADA=false; // jadikan true bila file rekaman mp3 (video-1 … video-8, misi-selesai, arena-lulus) sudah diunggah ke folder audio/
+let SUARA=null,audioNow=null;
+function pilihSuara(){if(!('speechSynthesis' in window))return null;const vs=speechSynthesis.getVoices().filter(v=>/^id([-_]|$)/i.test(v.lang)||/indonesia/i.test(v.name));if(!vs.length)return null;
+ const skor=v=>(/natural|online|neural/i.test(v.name)?6:0)+(/google/i.test(v.name)?5:0)+(/gadis|ardi|damayanti|andika/i.test(v.name)?3:0)+(v.localService?0:1);return vs.sort((a,b)=>skor(b)-skor(a))[0]}
+if('speechSynthesis' in window){SUARA=pilihSuara();speechSynthesis.addEventListener?speechSynthesis.addEventListener('voiceschanged',()=>{SUARA=pilihSuara()}):(speechSynthesis.onvoiceschanged=()=>{SUARA=pilihSuara()})}
+const adaSuaraID=()=>!!(SUARA||(SUARA=pilihSuara()));
+function stopUcap(){try{speechSynthesis.cancel()}catch(e){}if(audioNow){try{audioNow.pause()}catch(e){}audioNow=null}}
+function ucap(teks,selesai,kunciAudio,aktif){stopUcap();if(aktif===undefined)aktif=S.sound!==false;const tunda=()=>selesai&&setTimeout(selesai,Math.max(6000,teks.length*60));
+ if(!aktif)return tunda();
+ const tts=()=>{if(!adaSuaraID())return tunda();
+  const kal=(teks.match(/[^.!?]+[.!?]*/g)||[teks]).map(s=>s.trim()).filter(Boolean);let i=0;
+  const lanjut=()=>{if(i>=kal.length){selesai&&selesai();return}const u=new SpeechSynthesisUtterance(kal[i++]);u.voice=SUARA;u.lang=SUARA.lang||'id-ID';u.rate=.95;u.pitch=1;
+   u.onend=()=>setTimeout(lanjut,220);u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')setTimeout(lanjut,220)};speechSynthesis.speak(u)};lanjut()};
+ if(AUDIO_ADA&&kunciAudio){const au=new Audio(AUDIO_DIR+kunciAudio+'.mp3');audioNow=au;au.onended=()=>{audioNow=null;selesai&&selesai()};au.onerror=()=>{audioNow=null;tts()};au.play().catch(()=>{audioNow=null;tts()});return}
+ tts()}
+const UCAPAN=[
+ 'Persamaan linear dua variabel, disingkat PLDV, adalah persamaan yang memiliki dua variabel berpangkat satu. Bentuk umumnya, a x ditambah b y sama dengan c. Contohnya di pasar lembur. Harga satu peuyeum kita misalkan x rupiah, dan harga satu dodol y rupiah. Dua peuyeum dan tiga dodol harganya dua puluh satu ribu rupiah. Kalimat ini ditulis, dua x ditambah tiga y sama dengan dua puluh satu ribu.',
+ 'Satu PLDV memiliki banyak penyelesaian. Contohnya, x ditambah y sama dengan enam. Pasangan nol dan enam, dua dan empat, empat dan dua, serta enam dan nol, semuanya memenuhi. Jika titik-titik itu digambar pada bidang Kartesius, semuanya terletak pada satu garis lurus.',
+ 'Sistem persamaan linear dua variabel, atau SPLDV, terdiri atas dua PLDV. Penyelesaiannya adalah pasangan x dan y yang memenuhi kedua persamaan sekaligus, yaitu titik potong kedua garis. Misalnya, x ditambah y sama dengan enam, dan x dikurangi y sama dengan dua. Kedua garis itu berpotongan di titik dengan x sama dengan empat dan y sama dengan dua.',
+ 'Ada tiga kemungkinan banyaknya penyelesaian. Jika gradien kedua garis berbeda, garisnya berpotongan, dan SPLDV memiliki tepat satu penyelesaian. Jika gradiennya sama tetapi konstantanya berbeda, garisnya sejajar, dan tidak ada penyelesaian. Jika persamaan yang satu merupakan kelipatan persamaan yang lain, garisnya berimpit, dan penyelesaiannya tak hingga banyaknya.',
+ 'Metode grafik dilakukan dengan tiga langkah. Pertama, gambar grafik kedua persamaan pada satu bidang Kartesius. Cara mudahnya, cari titik potong dengan sumbu x dan sumbu y. Kedua, tentukan titik potong kedua grafik. Ketiga, periksa kembali dengan memasukkan nilai x dan y ke setiap persamaan.',
+ 'Metode substitusi artinya mengganti. Contohnya, y sama dengan x ditambah dua, dan dua x ditambah y sama dengan sebelas. Persamaan pertama sudah berbentuk y sama dengan. Jadi, y pada persamaan kedua kita ganti dengan x ditambah dua. Diperoleh tiga x ditambah dua sama dengan sebelas, sehingga x sama dengan tiga. Lalu y sama dengan tiga ditambah dua, yaitu lima. Periksa, dua kali tiga ditambah lima sama dengan sebelas. Benar.',
+ 'Metode eliminasi artinya menghilangkan salah satu variabel. Contohnya, x ditambah dua y sama dengan delapan, dan tiga x ditambah dua y sama dengan enam belas. Koefisien y sudah sama, jadi kedua persamaan kita kurangkan. Hasilnya dua x sama dengan delapan, sehingga x sama dengan empat. Lalu substitusikan x sama dengan empat ke persamaan pertama. Empat ditambah dua y sama dengan delapan, sehingga y sama dengan dua.',
+ 'Untuk memecahkan masalah sehari-hari, gunakan empat langkah Polya. Pertama, pahami masalahnya, yaitu apa yang diketahui dan apa yang ditanyakan. Kedua, rencanakan penyelesaian. Buat pemisalan dan model matematika, lalu pilih metodenya. Ketiga, laksanakan rencanamu dengan teliti. Keempat, periksa kembali jawabanmu dan tuliskan kesimpulannya. Sekarang, ayo jelajahi lembur dan bantu para warga!'];
 
 // ---------- video materi (animasi + narasi) ----------
 const vo=(d,inner)=>`<g class="vo" style="animation-delay:${d}s">${inner}</g>`;
@@ -648,8 +769,8 @@ const VIDEO=[
  {j:'8. Langkah Polya dan ayo berpetualang!',n:'Untuk memecahkan masalah sehari-hari, gunakan empat langkah Polya. Satu, pahami masalah: apa yang diketahui dan ditanyakan. Dua, rencanakan: buat pemisalan, model matematika, dan pilih metodenya. Tiga, laksanakan rencanamu dengan teliti. Empat, periksa kembali jawabanmu dan tulis kesimpulannya. Sekarang, ayo jelajahi lembur dan bantu warga!',
   v:()=>[['1','Pahami','Diketahui & ditanya',2,'#f4b400'],['2','Rencanakan','Pemisalan, model, metode',7,'#ef6c00'],['3','Laksanakan','Hitung dengan teliti',12.5,'#2e7d32'],['4','Periksa Kembali','Cek & kesimpulan',16,'#1f6f8b']].map((g,k)=>vo(g[3],`<rect x="${20+k*155}" y="70" width="140" height="170" rx="16" fill="#fff" stroke="${g[4]}" stroke-width="5"/><circle cx="${90+k*155}" cy="112" r="24" fill="${g[4]}"/>${vtxt(90+k*155,121,g[0],{s:26,w:800,a:'middle',c:'#fff'})}${vtxt(90+k*155,170,g[1],{s:g[1].length>10?16:20,a:'middle'})}${vtxt(90+k*155,200,g[2].split(' & ')[0].split(', ')[0],{s:13,w:500,a:'middle'})}${vtxt(90+k*155,218,(g[2].includes('&')?'& '+g[2].split(' & ')[1]:g[2].split(', ').slice(1).join(', ')),{s:13,w:500,a:'middle'})}`)).join('')+vo(20,vtxt(320,300,'Ayo jelajahi Lembur dan bantu warga! 🌾',{s:26,w:800,a:'middle',c:'#2e7d32'}))}];
 let V={i:0,play:false,first:false,timer:null};
-function vSuara(){return S.narasi!==false&&'speechSynthesis' in window}
-function vStop(){clearTimeout(V.timer);try{speechSynthesis.cancel()}catch(e){}}
+function vSuara(){return S.narasi!==false&&('speechSynthesis' in window||AUDIO_ADA)}
+function vStop(){clearTimeout(V.timer);stopUcap()}
 function openVideo(first){V={i:0,play:true,first:!!first,timer:null};$('video').classList.add('on');vRender()}
 function vRender(){vStop();const sc=VIDEO[V.i],last=V.i===VIDEO.length-1,c=$('videoCard'),bolehTutup=!V.first||S.video;
  c.innerHTML=`<div class="vhead"><h2>📺 Video Materi SPLDV</h2>${bolehTutup?'<button class="ghost" id="vX" aria-label="Tutup video">✖ Tutup</button>':''}</div>
@@ -657,6 +778,7 @@ function vRender(){vStop();const sc=VIDEO[V.i],last=V.i===VIDEO.length-1,c=$('vi
  <div class="vcap" aria-live="polite">${esc(sc.n)}</div>
  <div class="vdots">${VIDEO.map((_,k)=>`<button class="${k<V.i?'done':k===V.i?'now':''}" data-k="${k}" aria-label="Adegan ${k+1}"></button>`).join('')}</div>
  <div class="row vctl"><button class="ghost" id="vPrev" ${V.i?'':'disabled'}>⏮ Sebelumnya</button><button id="vPlay">${V.play?'⏸ Jeda':'▶ Putar'}</button><button class="ghost" id="vRe">🔁 Ulang</button><button class="ghost" id="vNar">${vSuara()?'🔊 Narasi':'🔇 Narasi'}</button>${last?`<button class="alt" id="vEnd">${V.first?'Mulai Menjelajah ▶':'Selesai ✓'}</button>`:'<button class="ghost" id="vNext">Berikutnya ⏭</button>'}</div>
+${vSuara()&&!AUDIO_ADA&&!adaSuaraID()?'<p class="small vnote">🔈 Perangkat ini belum punya suara bahasa Indonesia, jadi narasi dibaca lewat teks di atas. Agar bersuara, pasang data suara <b>Bahasa Indonesia</b> di Setelan perangkat (Text-to-speech / Ucapan), lalu buka ulang halaman.</p>':''}
  ${V.first&&!S.video?'<p class="small">Tonton sampai selesai, ya. Kamu bisa menonton lagi kapan saja lewat tombol 📺 Video di atas layar.</p>':''}`;
  if(bolehTutup)$('vX').onclick=vClose;if(V.i)$('vPrev').onclick=()=>{V.i--;vRender()};
  $('vPlay').onclick=vToggle;$('vRe').onclick=()=>{V.play=true;vRender()};
@@ -666,52 +788,112 @@ function vRender(){vStop();const sc=VIDEO[V.i],last=V.i===VIDEO.length-1,c=$('vi
  if(last){S.video=true;save()}
  if(!V.play)return;
  const lanjut=()=>{if(!V.play||!$('video').classList.contains('on'))return;if(V.i<VIDEO.length-1){V.i++;vRender()}else{V.play=false;vRender()}};
- const dur=Math.max(9000,sc.n.length*68);
- if(vSuara()){try{const u=new SpeechSynthesisUtterance(sc.n);u.lang='id-ID';u.rate=.95;const vs=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang));if(vs)u.voice=vs;u.onend=()=>{clearTimeout(V.timer);V.timer=setTimeout(lanjut,1500)};speechSynthesis.speak(u);V.timer=setTimeout(lanjut,dur+6000)}catch(e){V.timer=setTimeout(lanjut,dur)}}
+ const dur=Math.max(9000,sc.n.length*68),kata=UCAPAN[V.i]||sc.n;
+ if(vSuara()&&(adaSuaraID()||AUDIO_ADA)){ucap(kata,()=>{clearTimeout(V.timer);V.timer=setTimeout(lanjut,1500)},'video-'+(V.i+1),true);V.timer=setTimeout(lanjut,dur+20000)}
  else V.timer=setTimeout(lanjut,dur)}
 function vToggle(){const svg=$('videoCard').querySelector('svg');V.play=!V.play;$('vPlay').textContent=V.play?'⏸ Jeda':'▶ Putar';
- if(!V.play){svg.classList.add('paused');clearTimeout(V.timer);try{speechSynthesis.pause()}catch(e){}return}
- svg.classList.remove('paused');let bicara=false;try{bicara=speechSynthesis.paused||speechSynthesis.speaking;speechSynthesis.resume()}catch(e){}
+ if(!V.play){svg.classList.add('paused');clearTimeout(V.timer);try{speechSynthesis.pause()}catch(e){}if(audioNow)audioNow.pause();return}
+ svg.classList.remove('paused');let bicara=false;try{bicara=speechSynthesis.paused||speechSynthesis.speaking;speechSynthesis.resume()}catch(e){}if(audioNow){audioNow.play().catch(()=>{});bicara=true}
  if(!bicara||!vSuara()){V.timer=setTimeout(()=>{if(V.play){if(V.i<VIDEO.length-1){V.i++;vRender()}}},5000)}else V.timer=setTimeout(()=>{if(V.play&&V.i<VIDEO.length-1){V.i++;vRender()}},Math.max(9000,VIDEO[V.i].n.length*68))}
 function vClose(){vStop();V.play=false;$('video').classList.remove('on');if(V.first){V.first=false;toast('Ayo datangi warga yang punya tanda ! di kepalanya.')}}
 // ---------- dasbor guru ----------
-let G={rows:[],kode:'',pin:'',urut:'xp',cari:'',kelas:'semua'};
-async function openGuru(kode,pin){G.kode=kode;G.pin=pin;$('login').classList.remove('on');$('guru').classList.add('on');$('guruCard').innerHTML='<h2>👩‍🏫 Dasbor Guru</h2><p>Memuat data siswa…</p>';
- try{if(API_URL){const r=await ambil({aksi:'daftar',kode,pin});if(!r.ok){$('guru').classList.remove('on');tabLogin='guru';return showLogin(r.pesan||'PIN guru salah.')}G.rows=r.data||[]}
-  else{if(pin!==PIN_LOKAL){$('guru').classList.remove('on');tabLogin='guru';return showLogin('PIN guru salah. Untuk mode lokal, PIN awalnya 1234.')}
-   G.rows=Object.values(PROF).filter(p=>p.started&&(kode==='*'||String(p.kode).toUpperCase()===kode)).map(dataSiswa)}}
- catch(e){$('guru').classList.remove('on');tabLogin='guru';return showLogin('Gagal terhubung ke Google Sheet. Periksa koneksi internet, lalu coba lagi.')}
+let G={rows:[],kode:'',pin:'',urut:'xp',cari:'',kelas:'semua',tab:'nilai',bank:[],info:null,edit:null,status:''};
+async function openGuru(kode,pin){G=Object.assign(G,{kode,pin,tab:'nilai',cari:'',kelas:'semua',edit:null,status:''});
+ $('login').classList.remove('on');$('guru').classList.add('on');$('guruCard').innerHTML='<h2>👩‍🏫 Dasbor Guru</h2><p>Memuat data kelas…</p>';
+ const gagal=m=>{$('guru').classList.remove('on');tabLogin='guru';modeGuru='masuk';showLogin(m)};
+ try{if(ONLINE()){const m=await api('masukGuru',{kode,pin},true);if(!m.ok)return gagal(m.pesan||'Kode kelas atau PIN guru salah.');G.info=m;
+   const r=await api('daftar',{kode,pin});G.rows=r.ok?r.data:[];G.bank=await muatBank(kode)}
+  else{if(pin!==PIN_LOKAL)return gagal('PIN guru salah. Untuk mode lokal, PIN awalnya 1234.');G.info={guru:'Guru',kelas:kode};
+   let R={};try{R=JSON.parse(localStorage.getItem(RKEY)||'{}')}catch(e){}G.rows=Object.values(R).filter(p=>kode==='*'||String(p.kode).toUpperCase()===kode);G.bank=bankLokal(kode)}}
+ catch(e){return gagal('Gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.')}
  renderGuru()}
 const medal=k=>k===0?'🥇':k===1?'🥈':k===2?'🥉':k+1;
-function renderGuru(){const kelasList=[...new Set(G.rows.map(r=>String(r.kelas)))].sort();
+function renderGuru(){const c=$('guruCard');
+ c.innerHTML=`<div class="vhead"><div><h2>👩‍🏫 Dasbor Guru</h2><p class="small" style="margin:0">${esc(G.info.kelas||'')} • kode <b>${esc(G.kode)}</b>${G.info.guru&&G.info.guru!=='Guru'?' • '+esc(G.info.guru):''}${ONLINE()?'':' • mode lokal'}</p></div><button class="ghost" id="gOut">🚪 Keluar</button></div>
+ <div class="tabs"><button data-gt="nilai" class="${G.tab==='nilai'?'on':''}">📊 Nilai Siswa</button><button data-gt="soal" class="${G.tab==='soal'?'on':''}">📝 Bank Soal (${G.bank.length})</button><button data-gt="info" class="${G.tab==='info'?'on':''}">ℹ️ Info Kelas</button></div><div id="gBody"></div>`;
+ c.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{G.tab=b.dataset.gt;G.edit=null;renderGuru()});
+ $('gOut').onclick=()=>{$('guru').classList.remove('on');tabLogin='guru';modeGuru='masuk';showLogin()};
+ ({nilai:guruNilai,soal:guruSoal,info:guruInfo})[G.tab]()}
+function guruNilai(){const kelasList=[...new Set(G.rows.map(r=>String(r.kelas)))].sort();
  let rows=G.rows.filter(r=>(G.kelas==='semua'||String(r.kelas)===G.kelas)&&String(r.nama).toLowerCase().includes(G.cari.toLowerCase()));
  const key={xp:'xp',arena:'nilai_arena',misi:'rata_misi'}[G.urut];
  rows.sort((a,b)=>G.urut==='nama'?String(a.nama).localeCompare(String(b.nama)):(+b[key]-+a[key])||(+b.xp-+a.xp));
  const n=rows.length,avg=k=>n?Math.round(rows.reduce((s,r)=>s+(+r[k]||0),0)/n):0,lulus=rows.filter(r=>+r.nilai_arena>=75).length;
- const salah={'Pahami':avg('salah_pahami'),'Rencanakan':avg('salah_rencana'),'Laksanakan':avg('salah_laksana'),'Periksa Kembali':avg('salah_periksa')};
- const tot=rows.reduce((s,r)=>s+(+r.salah_pahami||0)+(+r.salah_rencana||0)+(+r.salah_laksana||0)+(+r.salah_periksa||0),0);
  const tahap=[['Pahami','salah_pahami'],['Rencanakan','salah_rencana'],['Laksanakan','salah_laksana'],['Periksa Kembali','salah_periksa']].map(t=>[t[0],rows.reduce((s,r)=>s+(+r[t[1]]||0),0)]);
- const top=tahap.slice().sort((a,b)=>b[1]-a[1])[0];
- $('guruCard').innerHTML=`<div class="vhead"><h2>👩‍🏫 Dasbor Guru</h2><button class="ghost" id="gOut">🚪 Keluar</button></div>
- <p class="small">Kode kelas: <b>${esc(G.kode)}</b> • ${API_URL?'Data dari Google Sheet (semua perangkat)':'Mode lokal (perangkat ini saja)'}</p>
- <div class="stats"><div><b>${n}</b><span>siswa</span></div><div><b>${avg('rata_misi')}</b><span>rata-rata nilai misi</span></div><div><b>${avg('nilai_arena')}</b><span>rata-rata Arena</span></div><div><b>${lulus}/${n}</b><span>lulus Arena (≥ 75)</span></div></div>
+ const tot=tahap.reduce((s,t)=>s+t[1],0),top=tahap.slice().sort((a,b)=>b[1]-a[1])[0];
+ $('gBody').innerHTML=`<div class="stats"><div><b>${n}</b><span>siswa</span></div><div><b>${avg('rata_misi')}</b><span>rata-rata nilai misi</span></div><div><b>${avg('nilai_arena')}</b><span>rata-rata Arena</span></div><div><b>${lulus}/${n}</b><span>lulus Arena (≥ 75)</span></div></div>
  ${n&&tot?`<div class="story small"><b>Kesalahan per tahap Polya (seluruh siswa):</b> ${tahap.map(t=>`${t[0]} ${t[1]}`).join(' • ')}.<br>Paling banyak di tahap <b>${top[0]}</b>, jadi tahap ini perlu dibahas ulang di kelas.</div>`:''}
  <div class="row"><label for="gUrut"><b>Urutkan:</b></label><select id="gUrut"><option value="xp">XP tertinggi</option><option value="arena">Nilai Arena</option><option value="misi">Rata-rata nilai misi</option><option value="nama">Nama (A–Z)</option></select>
- <select id="gKelas"><option value="semua">Semua kelas</option>${kelasList.map(k=>`<option ${G.kelas===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
- <input id="gCari" placeholder="cari nama…" value="${esc(G.cari)}" style="width:150px"></div>
+ <select id="gKelas" aria-label="Filter kelas"><option value="semua">Semua kelas</option>${kelasList.map(k=>`<option ${G.kelas===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+ <input id="gCari" placeholder="cari nama…" value="${esc(G.cari)}" style="width:150px" aria-label="Cari nama"></div>
  <div class="tblwrap"><table class="gtbl"><thead><tr><th>#</th><th>Nama</th><th>Kelas</th><th>XP</th><th>Pangkat</th><th>Misi</th><th>Pasar</th><th>Loket</th><th>Leuit</th><th>Jembatan</th><th>Rata misi</th><th>Arena</th><th title="Salah per tahap Polya: Pahami / Rencanakan / Laksanakan / Periksa">Salah P/R/L/K</th><th>Terakhir main</th></tr></thead>
  <tbody>${n?rows.map((r,k)=>`<tr class="${k<3&&G.urut!=='nama'?'top':''}"><td>${G.urut==='nama'?k+1:medal(k)}</td><td style="text-align:left"><b>${esc(r.nama)}</b>${r.absen?` <span class="small">(${esc(r.absen)})</span>`:''}</td><td>${esc(r.kelas)}</td><td><b>${r.xp}</b></td><td>${esc(r.pangkat)}</td><td>${r.misi_selesai}/5</td>
   ${['nilai_pasar','nilai_loket','nilai_leuit','nilai_jembatan','rata_misi','nilai_arena'].map(k2=>`<td class="${+r[k2]>=75?'ok':+r[k2]>0?'no':''}">${+r[k2]||'–'}</td>`).join('')}<td>${r.salah_pahami}/${r.salah_rencana}/${r.salah_laksana}/${r.salah_periksa}</td><td class="small">${r.waktu?new Date(r.waktu).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'-'}</td></tr>`).join('')
-  :`<tr><td colspan="14">Belum ada siswa${G.kode!=='*'?' dengan kode kelas '+esc(G.kode):''}. Minta siswa masuk dengan kode kelas ini.</td></tr>`}</tbody></table></div>
+  :`<tr><td colspan="14">Belum ada siswa di kelas ini. Bagikan kode kelas <b>${esc(G.kode)}</b> ke siswa (lihat tab Info Kelas).</td></tr>`}</tbody></table></div>
  <p class="small">Nilai hijau ≥ 75 (KKTP). Nilai misi diambil dari nilai terbaik siswa di misi itu.</p>
  <div class="row"><button id="gReload">🔄 Muat ulang</button><button class="alt" id="gCsv">⬇️ Unduh Excel (CSV)</button></div>`;
- $('gUrut').value=G.urut;$('gUrut').onchange=e=>{G.urut=e.target.value;renderGuru()};$('gKelas').onchange=e=>{G.kelas=e.target.value;renderGuru()};
- $('gCari').oninput=e=>{G.cari=e.target.value;clearTimeout(G.t);G.t=setTimeout(()=>{renderGuru();const i=$('gCari');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)};
- $('gReload').onclick=()=>openGuru(G.kode,G.pin);$('gOut').onclick=()=>{$('guru').classList.remove('on');tabLogin='guru';showLogin()};
+ $('gUrut').value=G.urut;$('gUrut').onchange=e=>{G.urut=e.target.value;guruNilai()};$('gKelas').onchange=e=>{G.kelas=e.target.value;guruNilai()};
+ $('gCari').oninput=e=>{G.cari=e.target.value;clearTimeout(G.t);G.t=setTimeout(()=>{guruNilai();const i=$('gCari');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)};
+ $('gReload').onclick=()=>openGuru(G.kode,G.pin);
  $('gCsv').onclick=()=>{const cols=['nama','kelas','absen','kode','xp','pangkat','misi_selesai','nilai_pasar','nilai_loket','nilai_leuit','nilai_jembatan','rata_misi','nilai_arena','salah_pahami','salah_rencana','salah_laksana','salah_periksa','lencana','waktu'];
   const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const csv='\ufeff'+cols.join(';')+'\n'+rows.map(r=>cols.map(c=>q(r[c])).join(';')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Nilai-Lemburverse-'+(G.kode==='*'?'semua':G.kode)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}}
+  unduh(new Blob(['\ufeff'+cols.join(';')+'\n'+rows.map(r=>cols.map(c=>q(r[c])).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),'Nilai-Lemburverse-'+(G.kode==='*'?'semua':G.kode)+'.csv')}}
+function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+function guruInfo(){const link=location.href.split('?')[0].split('#')[0];
+ $('gBody').innerHTML=`<div class="story" style="text-align:center"><div class="small">Kode kelas untuk siswa</div><div class="kodebig">${esc(G.kode)}</div><div class="small">${esc(G.info.kelas||'')}</div></div>
+ <p><b>Cara siswa masuk:</b> buka <b>${esc(link)}</b> atau aplikasi Lemburverse, pilih <b>Siswa</b>, lalu isi nama lengkap, kelas, dan kode kelas <b>${esc(G.kode)}</b>.</p>
+ <div class="row"><button id="iSalin">📋 Salin pesan untuk grup WhatsApp</button></div>
+ ${ONLINE()?`<h3 style="margin-top:16px">Ganti PIN guru</h3><div class="form"><label for="pLama">PIN lama</label><input id="pLama" type="password" inputmode="numeric" maxlength="8"><label for="pBaru">PIN baru</label><input id="pBaru" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka"></div><div class="row"><button class="alt" id="pGanti">Ganti PIN</button></div><div class="fb" id="pFb"></div>`:'<p class="small">Mode lokal: PIN guru tetap 1234. Setelah Google Sheet tersambung, guru bisa membuat kelas dan PIN sendiri.</p>'}`;
+ $('iSalin').onclick=()=>salinTeks(pesanKelas(G.kode,G.info.kelas||G.kode));
+ if(ONLINE())$('pGanti').onclick=async()=>{const f=$('pFb'),lama=$('pLama').value.trim(),baru=$('pBaru').value.trim();if(!/^\d{4,8}$/.test(baru)){f.className='fb bad';f.textContent='PIN baru harus 4–8 angka.';return}
+  try{const r=await api('gantiPin',{kode:G.kode,pin:lama,pin_baru:baru},true);if(r.ok){G.pin=baru;f.className='fb good';f.textContent='✅ PIN berhasil diganti. Gunakan PIN baru saat masuk berikutnya.'}else{f.className='fb bad';f.textContent=r.pesan}}catch(e){f.className='fb bad';f.textContent='Gagal terhubung ke server.'}}}
+
+// ---------- bank soal guru ----------
+const TIPE={cerita:'Soal cerita (x dan y)',pg:'Pilihan ganda',isian:'Isian angka'};
+const nilaiTeks=(pre,v,suf)=>pre==='Rp'?rp(+v):v+(suf?' '+suf:'');
+function soalContoh(){return shuffle(ARENA).slice(0,5).map(g=>g()).map((q,k)=>({id:'c'+Date.now()+k,tipe:'cerita',teks:q.story,lx:q.lx,ly:q.ly,pre:q.pre||'',suf:q.suf||'',x:q.x,y:q.y,model:q.model,bahas:''}))}
+function bahasOtomatis(q){if(q.tipe==='cerita')return`Misalkan x = ${q.lx.toLowerCase()} dan y = ${q.ly.toLowerCase()}.${q.model?` Model matematikanya ${q.model}.`:''} Dengan substitusi atau eliminasi diperoleh ${q.lx.toLowerCase()} ${nilaiTeks(q.pre,q.x,q.suf)} dan ${q.ly.toLowerCase()} ${nilaiTeks(q.pre,q.y,q.suf)}.`;
+ if(q.tipe==='pg')return`Jawaban yang benar: ${q.opsi[q.kunci]}.`;return`Jawaban yang benar: ${nilaiTeks(q.pre,q.jawab,q.suf)}.`}
+async function simpanBank(){G.status='Menyimpan…';const st=$('bStatus');if(st)st.textContent=G.status;
+ if(ONLINE()){try{const r=await api('simpanSoal',{kode:G.kode,pin:G.pin,soal:G.bank},true);G.status=r.ok?'✅ Tersimpan. Siswa akan mendapat soal ini di Arena Jawara.':'❌ '+(r.pesan||'Gagal menyimpan.')}catch(e){G.status='❌ Gagal terhubung ke server. Coba lagi.'}}
+ else{try{localStorage.setItem(BKEY+G.kode,JSON.stringify(G.bank));G.status='✅ Tersimpan di perangkat ini (mode lokal).'}catch(e){G.status='❌ Gagal menyimpan.'}}
+ const s2=$('bStatus');if(s2)s2.textContent=G.status}
+function guruSoal(){if(G.edit)return editorSoal();
+ $('gBody').innerHTML=`<p>Soal di sini dipakai di <b>Arena Jawara</b> untuk kelas <b>${esc(G.kode)}</b>, sesuai urutan di bawah. ${G.bank.length?'':'Selama bank soal masih kosong, Arena memakai 5 soal contoh acak.'}</p>
+ <div class="row"><button id="sCerita">➕ Soal Cerita</button><button id="sPg">➕ Pilihan Ganda</button><button id="sIsian">➕ Isian Angka</button><button class="alt" id="sContoh">📥 Tambahkan 5 Soal Contoh</button></div>
+ <p class="small" id="bStatus" aria-live="polite">${esc(G.status)}</p>
+ <div class="banklist">${G.bank.length?G.bank.map((q,k)=>`<div class="bankitem"><div class="bnum">${k+1}</div><div class="btxt"><span class="badge2">${TIPE[q.tipe]}</span> ${esc(String(q.teks).slice(0,140))}${String(q.teks).length>140?'…':''}
+  <div class="small">Kunci: ${q.tipe==='cerita'?`${esc(q.lx)} = ${esc(nilaiTeks(q.pre,q.x,q.suf))}; ${esc(q.ly)} = ${esc(nilaiTeks(q.pre,q.y,q.suf))}`:q.tipe==='pg'?esc(q.opsi[q.kunci]):esc(nilaiTeks(q.pre,q.jawab,q.suf))}</div></div>
+  <div class="bact"><button class="ghost" data-e="${k}" aria-label="Ubah soal ${k+1}">✏️</button><button class="ghost" data-u="${k}" ${k?'':'disabled'} aria-label="Naikkan soal ${k+1}">⬆️</button><button class="ghost" data-d="${k}" ${k<G.bank.length-1?'':'disabled'} aria-label="Turunkan soal ${k+1}">⬇️</button><button class="ghost" data-h="${k}" aria-label="Hapus soal ${k+1}">🗑️</button></div></div>`).join(''):'<p class="small">Belum ada soal. Tambahkan soal baru atau mulai dari soal contoh lalu ubah sesuai kebutuhan.</p>'}</div>`;
+ const baru=tipe=>{G.edit={k:-1,q:tipe==='cerita'?{tipe,teks:'',lx:'',ly:'',pre:'',suf:'',x:'',y:'',model:'',bahas:''}:tipe==='pg'?{tipe,teks:'',opsi:['','','',''],kunci:0,bahas:''}:{tipe,teks:'',jawab:'',pre:'',suf:'',bahas:''}};renderGuru()};
+ $('sCerita').onclick=()=>baru('cerita');$('sPg').onclick=()=>baru('pg');$('sIsian').onclick=()=>baru('isian');
+ $('sContoh').onclick=()=>{G.bank=G.bank.concat(soalContoh()).slice(0,60);renderGuru();simpanBank()};
+ const gb=$('gBody');
+ gb.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{G.edit={k:+b.dataset.e,q:JSON.parse(JSON.stringify(G.bank[+b.dataset.e]))};renderGuru()});
+ gb.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=+b.dataset.u;[G.bank[k-1],G.bank[k]]=[G.bank[k],G.bank[k-1]];renderGuru();simpanBank()});
+ gb.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=+b.dataset.d;[G.bank[k+1],G.bank[k]]=[G.bank[k],G.bank[k+1]];renderGuru();simpanBank()});
+ gb.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Yakin?';b.classList.remove('ghost');b.classList.add('alt');return}G.bank.splice(+b.dataset.h,1);renderGuru();simpanBank()})}
+function editorSoal(){const E=G.edit,q=E.q,t=q.tipe;
+ const satuan=`<label for="ePre">Bentuk jawaban</label><select id="ePre"><option value="">Bilangan biasa</option><option value="Rp" ${q.pre==='Rp'?'selected':''}>Rupiah (Rp)</option></select>
+  <label for="eSuf">Satuan (opsional)</label><input id="eSuf" maxlength="12" value="${esc(q.suf||'')}" placeholder="misal buah, ekor, m, tahun">`;
+ $('gBody').innerHTML=`<h3>${E.k<0?'Soal baru':'Ubah soal '+(E.k+1)}: ${TIPE[t]}</h3><div class="form">
+  <label for="eTeks">Teks soal</label><textarea id="eTeks" rows="4" maxlength="600" placeholder="Tulis soal ceritanya di sini">${esc(q.teks)}</textarea>
+  ${t==='cerita'?`<label for="eLx">Yang dicari pertama (x)</label><input id="eLx" maxlength="40" value="${esc(q.lx)}" placeholder="misal Harga 1 surabi">
+   <label for="eLy">Yang dicari kedua (y)</label><input id="eLy" maxlength="40" value="${esc(q.ly)}" placeholder="misal Harga 1 colenak">${satuan}
+   <label for="eX">Kunci nilai x</label><input id="eX" inputmode="decimal" value="${esc(q.x)}" placeholder="angka">
+   <label for="eY">Kunci nilai y</label><input id="eY" inputmode="decimal" value="${esc(q.y)}" placeholder="angka">
+   <label for="eModel">Model matematika (opsional)</label><input id="eModel" maxlength="80" value="${esc(q.model||'')}" placeholder="misal 2x + y = 4.500 dan x + 3y = 8.500">`:''}
+  ${t==='pg'?q.opsi.map((o,k)=>`<label for="eO${k}">Pilihan ${'ABCD'[k]}</label><div class="row" style="margin:0;flex-wrap:nowrap"><input type="radio" name="eKunci" id="eK${k}" value="${k}" ${q.kunci===k?'checked':''} aria-label="Tandai pilihan ${'ABCD'[k]} sebagai kunci" style="width:24px;min-height:24px"><input id="eO${k}" maxlength="120" value="${esc(o)}" placeholder="isi pilihan ${'ABCD'[k]}" style="flex:1"></div>`).join('')+'<span></span><span class="small">Pilih bulatan di sebelah jawaban yang benar.</span>':''}
+  ${t==='isian'?`${satuan}<label for="eJ">Kunci jawaban</label><input id="eJ" inputmode="decimal" value="${esc(q.jawab)}" placeholder="angka">`:''}
+  <label for="eBahas">Pembahasan</label><textarea id="eBahas" rows="3" maxlength="600" placeholder="Ditampilkan ke siswa di pembahasan akhir. Kosongkan untuk pembahasan otomatis.">${esc(q.bahas||'')}</textarea></div>
+  <div class="fb" id="eFb"></div><div class="row"><button id="eSimpan">💾 Simpan soal</button><button class="ghost" id="eBatal">Batal</button></div>`;
+ $('eBatal').onclick=()=>{G.edit=null;renderGuru()};
+ $('eSimpan').onclick=()=>{const v=id=>$(id).value.trim(),err=m=>{$('eFb').className='fb bad';$('eFb').textContent=m};
+  const n={tipe:t,id:q.id||('s'+Date.now()),teks:v('eTeks'),bahas:v('eBahas')};if(n.teks.length<10)return err('Teks soal terlalu pendek.');
+  if(t==='cerita'){Object.assign(n,{lx:v('eLx'),ly:v('eLy'),pre:v('ePre'),suf:v('eSuf'),x:num(v('eX')),y:num(v('eY')),model:v('eModel')});if(!n.lx||!n.ly)return err('Isi yang dicari pertama (x) dan kedua (y).');if(isNaN(n.x)||isNaN(n.y))return err('Kunci nilai x dan y harus berupa angka.')}
+  if(t==='pg'){n.opsi=[0,1,2,3].map(k=>v('eO'+k));const r=document.querySelector('input[name=eKunci]:checked');n.kunci=r?+r.value:-1;if(n.opsi.some(o=>!o))return err('Isi keempat pilihan jawaban.');if(n.kunci<0)return err('Tandai pilihan yang benar.');if(new Set(n.opsi).size<4)return err('Pilihan jawaban tidak boleh ada yang sama.')}
+  if(t==='isian'){Object.assign(n,{pre:v('ePre'),suf:v('eSuf'),jawab:num(v('eJ'))});if(isNaN(n.jawab))return err('Kunci jawaban harus berupa angka.')}
+  if(E.k<0)G.bank.push(n);else G.bank[E.k]=n;G.edit=null;renderGuru();simpanBank()}}
 
 // ---------- papan juara (siswa) ----------
 async function openJuara(){const c=$('juaraCard'),d=dataSiswa(S);$('juara').classList.add('on');
@@ -719,10 +901,11 @@ async function openJuara(){const c=$('juaraCard'),d=dataSiswa(S);$('juara').clas
  <div class="mini">${CORE.map(k=>`<span>${esc(NPC.find(n=>n.id===k).name)}: <b>${(S.nilai||{})[k]??'–'}</b></span>`).join('')}</div>`;
  c.innerHTML=`<div class="vhead"><h2>🏆 Papan Juara</h2><button class="ghost" data-close="juara">✖ Tutup</button></div><p><b>${esc(S.name)}</b> • kelas ${esc(S.kelas)} • kode ${esc(S.kode)}</p>${mine}<h3>Juara kelas</h3><div id="jList"><p class="small">Memuat…</p></div>`;
  c.querySelector('[data-close]').onclick=()=>$('juara').classList.remove('on');
- let list=[];try{if(API_URL){const r=await ambil({aksi:'juara',kode:S.kode});list=r.ok?r.data:[]}else list=Object.values(PROF).filter(p=>p.started&&p.kode===S.kode).map(dataSiswa)}catch(e){$('jList').innerHTML='<p class="small">Papan juara belum bisa dimuat (periksa internet).</p>';return}
+ if(ONLINE())await kirimNilai();
+ let list=[];try{if(ONLINE()){const r=await api('juara',{kode:S.kode});list=r.ok?r.data:[]}else{const R=JSON.parse(localStorage.getItem(RKEY)||'{}');list=Object.values(R).filter(p=>p.kode===S.kode)}}catch(e){$('jList').innerHTML='<p class="small">Papan juara belum bisa dimuat (periksa internet).</p>';return}
  list.sort((a,b)=>(+b.xp-+a.xp)||(+b.nilai_arena-+a.nilai_arena));const me=list.findIndex(r=>String(r.nama).toLowerCase()===S.name.toLowerCase()&&String(r.kelas)===String(S.kelas));
  $('jList').innerHTML=list.length?`<ol class="juara">${list.slice(0,10).map((r,k)=>`<li class="${k===me?'me':''}"><span class="md">${medal(k)}</span><span class="nm">${esc(r.nama)} <small>${esc(r.kelas)}</small></span><span><b>${r.xp}</b> XP</span><span class="small">Arena ${+r.nilai_arena||'–'}</span></li>`).join('')}</ol>${me>9?`<p>Peringkatmu: <b>${me+1}</b> dari ${list.length}. Ayo kejar!</p>`:me>=0?`<p>Peringkatmu: <b>${me+1}</b> dari ${list.length} siswa.</p>`:''}`:'<p class="small">Belum ada data di kelas ini. Jadilah yang pertama!</p>'}
-$('bVideo').onclick=()=>openVideo(false);$('bJuara').onclick=openJuara;$('bKeluar').onclick=()=>{save();vStop();showLogin()};
+$('bVideo').onclick=()=>openVideo(false);$('bJuara').onclick=openJuara;$('bKeluar').onclick=keluarSiswa;
 // ---------- opening ----------
 function drawPv(){const p=$('pv');if(!p)return;const c=p.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,120,140);c.save();c.translate(60,95);c.scale(1.6,1.6);ctx=c;person(0,0,S.baju,S.iket,0,'');ctx=mainCtx;c.restore()}
 window.drawPv=drawPv;
@@ -753,7 +936,7 @@ $('skipIntro').onclick=e=>{e.stopPropagation();endIntro()};
 addEventListener('keydown',e=>{if($('intro').style.display==='none')return;if(e.key==='Enter'||e.key===' '){e.preventDefault();stI<0?$('intro').click():nextStory()}if(e.key==='Escape')endIntro()});
 drawPv();
 
-hud();showLogin();
+hud();showLogin();bersihkanSisa();
 }
 </script>
 </body>
