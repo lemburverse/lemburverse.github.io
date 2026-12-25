@@ -306,7 +306,7 @@ function petunjuk_() {
     ['5. Klik Salin pada URL aplikasi web.'],
     ['6. Buka game Lemburverse > tab Guru > Sambungkan Sheet sekolah > tempel URL > Sambungkan.'], [''],
     ['Tab Kelas, Nilai, dan Soal dibuat otomatis oleh game. Jangan ubah nama tab dan baris judulnya.'],
-    ['Panduan bergambar: https://meyfanurisnaeni5-commits.github.io/lemburverse/panduan.html']
+    ['Panduan bergambar: https://lemburverse.github.io/panduan.html']
   ];
   s.getRange(1, 1, baris.length, 1).setValues(baris);
   s.getRange('A1').setFontSize(16).setFontWeight('bold').setFontColor('#2e7d32');
