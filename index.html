@@ -28,11 +28,11 @@ nav b{font-size:22px;color:var(--emas)}nav .lk{display:flex;gap:14px;flex-wrap:w
 .hero p{font-size:19px}.cta{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 30px}
 svg.scene{width:100%;height:auto;display:block}
 </style>
-<nav><div class="wrap"><b>Lemburverse</b><div class="lk"><a href="#masalah">Masalah</a><a href="#fitur">Fitur</a><a href="#harga">Harga</a><a href="#kontak">Kontak</a></div></div></nav>
+<nav><div class="wrap"><b>Lemburverse</b><div class="lk"><a href="#masalah">Masalah</a><a href="#fitur">Fitur</a><a href="#guru">Untuk Guru</a><a href="#harga">Harga</a><a href="#kontak">Kontak</a></div></div></nav>
 <header class="hero"><div class="wrap">
  <div>
   <h1>Belajar SPLDV sambil bertualang di kampung Sunda</h1>
-  <p><b>Lemburverse: Jawara SPLDV</b> adalah game edukasi untuk kelas IX. Siswa membuat avatar, menjelajah lembur, lalu memecahkan teka-teki warga dengan metode grafik, substitusi, dan eliminasi lewat 4 gerbang Polya.</p>
+  <p><b>Lemburverse: Jawara SPLDV</b> adalah game edukasi untuk kelas IX. Siswa membuat avatar, menjelajah lembur, lalu memecahkan teka-teki warga dengan metode grafik, substitusi, dan eliminasi lewat 4 gerbang Polya. Guru bisa membuat soal sendiri, dan nilai siswa tersimpan di Google Sheet milik sekolah.</p>
   <div class="cta"><a class="btn" href="game.html">▶ Coba Gratis Sekarang</a><a class="btn wa" href="#kontak">Pesan via WhatsApp</a></div>
  </div>
  <svg class="scene" viewBox="0 0 520 330" role="img" aria-label="Ilustrasi kampung Sunda: rumah panggung, leuit, sawah, dan jawara beriket">
@@ -63,25 +63,47 @@ svg.scene{width:100%;height:auto;display:block}
 <section id="fitur"><div class="wrap">
  <h2>Isi game</h2>
  <div class="feat">
+  <div><b>📺 Video materi</b><br>8 adegan animasi dengan narasi bahasa Indonesia: PLDV, grafik, SPLDV, metode grafik, substitusi, eliminasi, dan langkah Polya.</div>
   <div><b>Peta Leuit</b><br>Metode grafik: lengkapi tabel titik potong sumbu, grafik tergambar, temukan titik pusaka.</div>
   <div><b>Jembatan Awi</b><br>Tentukan banyak penyelesaian: tepat satu, tidak ada, atau tak hingga.</div>
   <div><b>Pasar Lembur</b><br>Metode substitusi lewat teka-teki harga peuyeum dan dodol.</div>
   <div><b>Loket Saung Angklung</b><br>Metode eliminasi lewat harga tiket dewasa dan anak.</div>
-  <div><b>Soal selalu baru</b><br>Angka berubah setiap main, jadi tidak bisa menyontek.</div>
-  <div><b>Arena Jawara</b><br>Tantangan akhir 5 soal cerita SPLDV (parkir, kandang, surabi, umur, sawah, tabungan) bersama Abah Lurah di Bale Desa.</div>
-  <div><b>Piagam &amp; Lencana</b><br>9 lencana prestasi dan Piagam Jawara yang bisa diunduh siswa sebagai bukti tuntas belajar.</div>
-  <div><b>Rekap untuk guru</b><br>Kesalahan siswa per tahap Polya dan nilai Arena, siap dianalisis di Google Colab.</div>
+  <div><b>Sekali jawab, pembahasan di akhir</b><br>Setiap soal hanya dinilai sekali. Jawaban benar dan pembahasan baru muncul setelah misi selesai, jadi siswa benar-benar berpikir dulu.</div>
+  <div><b>Bisa ditutup kapan saja</b><br>Ada tombol ✖ di setiap soal, serta tombol Kembali dan Lanjut untuk berpindah soal.</div>
+  <div><b>Soal selalu baru</b><br>Angka di misi warga berubah setiap main, jadi sulit menyontek.</div>
+  <div><b>Arena Jawara</b><br>Tantangan akhir bersama Abah Lurah di Bale Desa, memakai soal buatan guru atau soal cerita SPLDV bawaan.</div>
+  <div><b>🎓 Sertifikat &amp; Piagam</b><br>Setiap misi selesai ada suara "Misi telah selesai" dan sertifikat yang langsung muncul. Lulus Arena mendapat Piagam Jawara. Ada juga 9 lencana prestasi.</div>
+  <div><b>🏆 Papan juara</b><br>Siswa melihat nilainya sendiri dan 10 besar XP di kelasnya, sehingga semangat bersaing sehat.</div>
+  <div><b>🔒 Tanpa jejak di perangkat</b><br>Setelah siswa keluar, riwayat pengerjaan dihapus dari HP, jadi teman yang memakai HP yang sama tidak bisa menyontek.</div>
  </div>
  <p class="cta"><a class="btn alt" href="game.html">Mainkan demo</a></p>
+</div></section>
+
+<style>#guru .grid3 .box{border-color:#c8e6c9}#guru h3{margin:0 0 6px;font-size:20px}.langkah3{counter-reset:l;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:0;list-style:none}.langkah3 li{background:var(--paper);border-radius:14px;padding:12px 14px 12px 52px;position:relative}.langkah3 li:before{counter-increment:l;content:counter(l);position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--hijau);color:#fff;font-weight:800;display:grid;place-items:center}</style>
+<section id="guru"><div class="wrap">
+ <h2>Untuk guru</h2>
+ <div class="grid3">
+  <div class="box"><h3>📝 Bank soal sendiri</h3><p>Guru membuat soal cerita, pilihan ganda, atau isian angka untuk Arena Jawara, lengkap dengan pembahasannya. Soal bisa diubah, diurutkan, dan dihapus kapan saja tanpa coding.</p></div>
+  <div class="box"><h3>📊 Dasbor &amp; unduh Excel</h3><p>Nilai tiap misi, nilai Arena, XP, dan kesalahan per tahap Polya untuk setiap siswa. Bisa diurutkan, dicari, dan diunduh sebagai file Excel.</p></div>
+  <div class="box"><h3>🗂️ Data milik sekolah</h3><p>Kelas, nilai, dan soal tersimpan di <b>Google Sheet milik sekolah Anda sendiri</b>. Dasbor dilindungi PIN guru, dan kunci jawaban tetap di server sehingga tidak bisa diintip siswa.</p></div>
+ </div>
+ <h3 style="margin-top:22px">Mulai dalam 5 menit, tanpa coding</h3>
+ <ol class="langkah3">
+  <li><b>Buat salinan</b> Google Sheet Lemburverse ke Google Drive sekolah.</li>
+  <li><b>Aktifkan</b> lewat menu Terapkan, cukup klik-klik mengikuti panduan bergambar.</li>
+  <li><b>Tempel URL</b> di game, lalu buat kelas dengan PIN sendiri.</li>
+  <li><b>Bagikan link kelas</b> ke grup WhatsApp siswa. Nilai langsung masuk ke Sheet.</li>
+ </ol>
+ <p class="cta"><a class="btn" href="panduan.html">📘 Lihat panduan guru</a><a class="btn alt" href="game.html">Coba dasbor guru (server demo)</a></p>
 </div></section>
 
 <style>.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.price .box h3{margin:0;font-size:22px}.price .rp{font-size:32px;font-weight:800;color:var(--tanah)}.price .hot{border-color:var(--hijau)}</style>
 <section id="harga"><div class="wrap">
  <h2>Paket</h2>
  <div class="price">
-  <div class="box"><h3>Demo</h3><div class="rp">Gratis</div><p>Semua misi versi demo, cocok untuk dicoba di kelas.</p></div>
-  <div class="box hot"><h3>Lisensi Guru</h3><div class="rp">Rp59.000<small>/tahun</small></div><p>Kode kelas, rekap nilai dan kesalahan Polya, kartu misi cetak, panduan guru.</p></div>
-  <div class="box"><h3>Lisensi Sekolah</h3><div class="rp">Rp349.000<small>/tahun</small></div><p>Semua guru matematika di satu sekolah, plus pelatihan daring 1 kali.</p></div>
+  <div class="box"><h3>Demo</h3><div class="rp">Gratis</div><p>Semua misi, video materi, dan dasbor guru di server demo. Cocok untuk dicoba sebelum dipakai di kelas.</p></div>
+  <div class="box hot"><h3>Lisensi Guru</h3><div class="rp">Rp59.000<small>/tahun</small></div><p>Google Sheet sekolah sendiri, kelas dan PIN tanpa batas, bank soal Arena, dasbor nilai &amp; unduh Excel, kartu misi cetak, panduan guru.</p></div>
+  <div class="box"><h3>Lisensi Sekolah</h3><div class="rp">Rp349.000<small>/tahun</small></div><p>Semua fitur Lisensi Guru untuk semua guru matematika di satu sekolah, plus pendampingan pemasangan dan pelatihan daring 1 kali.</p></div>
  </div>
  <p style="font-size:14px">Harga rancangan kelompok, dapat berubah sesuai hasil survei.</p>
 </div></section>
