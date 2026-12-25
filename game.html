@@ -112,6 +112,11 @@ ol.juara li.me{border-color:var(--emas);background:#fff8d6}ol.juara .md{font-siz
 body.gate .hud,body.gate #joy,body.gate #talk,body.gate .toast{display:none!important}
 .dl{display:inline-flex;align-items:center;justify-content:center;font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;background:var(--hijau);color:#fff;text-decoration:none}
 /* revisi 2 */
+.srvbox{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid #d6c3a0;border-radius:12px;padding:8px 10px;margin:6px 0 10px;text-align:left}
+.srvbox>div{flex:1;min-width:0}.srvikon{font-size:24px}.srvbox button{flex:none;padding:6px 10px;font-size:14px}
+.langkah{text-align:left;padding-left:22px;margin:6px 0}.langkah li{margin:4px 0}
+.linkbox{background:#fff;border:2px dashed #d6c3a0;border-radius:10px;padding:8px;font-size:13px;overflow-wrap:anywhere;user-select:all;text-align:left}
+@media (max-width:480px){.srvbox{flex-wrap:wrap}.srvbox button{width:100%}}
 .card{position:relative}
 .xbtn{position:sticky;top:0;float:right;z-index:5;width:40px;height:40px;padding:0;border-radius:50%;background:#fff;color:var(--merah);border:3px solid var(--merah);font-size:18px;line-height:1;margin:-6px -6px 4px 8px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .xbtn:hover{background:var(--merah);color:#fff}
@@ -229,7 +234,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const IKET=['#7b1e1e','#1b3a6b','#2e7d32','#5d4037','#6a1b9a'];
 const BAJU=['#222222','#3e2723','#0d47a1','#1b5e20','#880e4f'];
 // ---------- penyimpanan: server Google Sheet (Apps Script) + cadangan lokal ----------
-const API_URL=''; // isi dengan URL Web App Google Apps Script (lihat apps-script/Code.gs)
+// Server = Web App Google Apps Script milik sekolah (Cara 2). Tanpa server sekolah, game memakai server demo.
+const DEMO_URL='https://script.google.com/macros/s/AKfycbzKF-c4YbzFrlGYKZr7l6cJew5kDwQ-ou9X3Rcmb9a1NmnvCqsVU3Qgxtb9PxWlTszKFw/exec'; // server demo milik pembuat game (untuk mencoba)
+const SKEY='lembur_server',PANDUAN_URL='panduan.html';
+const urlServer=v=>{v=String(v||'').trim();if(/^[\w-]{30,}$/.test(v))return'https://script.google.com/macros/s/'+v+'/exec';if(/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(v))return v;return''};
+const idServer=u=>{const m=String(u).match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);return m?m[1]:u};
+const QS=new URLSearchParams(location.search),PRE_KODE=(QS.get('k')||'').toUpperCase().slice(0,16);
+let API_URL=(()=>{const q=urlServer(QS.get('s'));if(q){try{localStorage.setItem(SKEY,q)}catch(e){}return q}try{const t=urlServer(localStorage.getItem(SKEY));if(t)return t}catch(e){}return DEMO_URL})();
+const IS_DEMO=()=>!!API_URL&&API_URL===DEMO_URL;
+const linkKelas=kode=>{const b=location.href.split('?')[0].split('#')[0],p=new URLSearchParams();if(API_URL&&!IS_DEMO())p.set('s',idServer(API_URL));p.set('k',kode);return b+'?'+p.toString()};
+const punyaKunci=q=>q.tipe==='pg'?q.kunci!==undefined:q.tipe==='cerita'?q.x!==undefined:q.jawab!==undefined;
 const PIN_LOKAL='1234'; // PIN guru hanya untuk mode lokal (sebelum Google Sheet tersambung)
 const PKEY='lembur_spldv_profiles',RKEY='lembur_rekap_lokal',BKEY='lembur_bank_';
 const ONLINE=()=>!!API_URL;
@@ -261,7 +275,7 @@ async function bersihkanSisa(){if(!ONLINE())return;try{localStorage.removeItem(R
  try{Object.keys(PROF).length?localStorage.setItem(PKEY,JSON.stringify(PROF)):localStorage.removeItem(PKEY)}catch(e){}}
 addEventListener('pagehide',()=>{if(ONLINE()&&S.id&&navigator.sendBeacon){try{navigator.sendBeacon(API_URL,new Blob([JSON.stringify(paketKirim(S))],{type:'text/plain;charset=utf-8'}))}catch(e){}}});
 function bankLokal(kode){try{return JSON.parse(localStorage.getItem(BKEY+kode)||'[]')}catch(e){return[]}}
-async function muatBank(kode){if(ONLINE()){try{const r=await api('soal',{kode});return r.ok&&Array.isArray(r.soal)?r.soal:[]}catch(e){return bankLokal(kode)}}return bankLokal(kode)}
+async function muatBank(kode,pin){if(ONLINE()){try{const r=pin!==undefined?await api('soalGuru',{kode,pin}):await api('soal',{kode});return r.ok&&Array.isArray(r.soal)?r.soal:[]}catch(e){return bankLokal(kode)}}return bankLokal(kode)}
 
 // ---------- login ----------
 let tabLogin='siswa',modeGuru='masuk';
@@ -274,27 +288,47 @@ function showLogin(msg){document.body.classList.add('gate');['start','mis','kita
    <label for="lNama">Nama lengkap</label><input id="lNama" maxlength="24" placeholder="contoh: Meyfa Nur Isnaeni" autocomplete="off">
    <label for="lKelas">Kelas</label><input id="lKelas" maxlength="10" placeholder="contoh: 9A" autocomplete="off">
    <label for="lAbsen">No. absen</label><input id="lAbsen" maxlength="3" inputmode="numeric" placeholder="boleh dikosongkan" autocomplete="off">
-   <label for="lKode">Kode kelas</label><input id="lKode" maxlength="16" placeholder="dari guru, misal LMB-7K2Q" autocomplete="off" style="text-transform:uppercase">
+   <label for="lKode">Kode kelas</label><input id="lKode" maxlength="16" placeholder="dari guru, misal LMB-7K2Q" autocomplete="off" style="text-transform:uppercase" value="${esc(PRE_KODE)}">
   </div><p class="small">${ONLINE()?'Kode kelas diberikan oleh gurumu. Nilai dan progresmu tersimpan di kelas itu, jadi kamu bisa melanjutkan dari perangkat mana pun dengan nama, kelas, dan kode yang sama.':'Kode kelas diberikan oleh gurumu. Jika belum ada, kosongkan saja.'}</p>
   <div class="row"><button id="lMasuk">Masuk sebagai Siswa ▶</button></div>`
- :modeGuru==='buat'?`<p><b>Buat kelas baru.</b> Kode kelas akan dibuat otomatis. Bagikan kode itu ke siswa, dan simpan PIN untuk masuk ke dasbor.</p>
+ :modeGuru==='server'?formServer():modeGuru==='buat'?`${kotakServer()}<p><b>Buat kelas baru.</b> Kode kelas akan dibuat otomatis. Bagikan kode itu ke siswa, dan simpan PIN untuk masuk ke dasbor.</p>
   <div class="form"><label for="bGuru">Nama guru</label><input id="bGuru" maxlength="60" placeholder="contoh: Meyfa Nur Isnaeni, S.Pd." autocomplete="off">
   <label for="bKelas">Nama kelas</label><input id="bKelas" maxlength="60" placeholder="contoh: 9A SMP Budi Bakti Utama" autocomplete="off">
   <label for="bPin">PIN guru</label><input id="bPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka" autocomplete="new-password">
   <label for="bPin2">Ulangi PIN</label><input id="bPin2" type="password" inputmode="numeric" maxlength="8" placeholder="ketik lagi PIN-nya" autocomplete="new-password"></div>
   ${ONLINE()?'':'<p class="small">⚠️ Membuat kelas sendiri memerlukan Google Sheet yang tersambung. Saat ini game masih mode lokal.</p>'}
   <div class="row"><button id="bBuat" ${ONLINE()?'':'disabled'}>Buat Kelas ▶</button><button class="ghost" id="bKeMasuk">Sudah punya kelas? Masuk</button></div>`
- :`<p>Masuk untuk melihat nilai siswa, papan peringkat, dan membuat soal sendiri untuk Arena Jawara.</p>
+ :`${kotakServer()}<p>Masuk untuk melihat nilai siswa, papan peringkat, dan membuat soal sendiri untuk Arena Jawara.</p>
   <div class="form"><label for="gKode">Kode kelas</label><input id="gKode" maxlength="16" placeholder="${ONLINE()?'misal LMB-7K2Q':'misal LEMBUR9A (ketik * untuk semua)'}" autocomplete="off" style="text-transform:uppercase">
   <label for="gPin">PIN guru</label><input id="gPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="current-password"></div>
   <p class="small">${ONLINE()?'Belum punya kelas? Buat dulu dengan tombol di bawah.':'Mode lokal: hanya menampilkan siswa di perangkat ini. PIN awal: 1234.'}</p>
   <div class="row"><button id="gMasuk">Masuk sebagai Guru ▶</button><button class="alt" id="gKeBuat">➕ Buat Kelas Baru</button></div>`}`;
  $('login').classList.add('on');
+ if(tabLogin==='guru'&&modeGuru!=='server'){$('sAtur').onclick=()=>{modeGuru='server';showLogin()}}
  c.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tabLogin=b.dataset.tab;modeGuru='masuk';showLogin()});
  const enter=(ids,btn)=>ids.forEach(i=>$(i).onkeydown=e=>{if(e.key==='Enter')$(btn).click()});
  if(tabLogin==='siswa'){$('lMasuk').onclick=loginSiswa;enter(['lNama','lKelas','lAbsen','lKode'],'lMasuk')}
+ else if(modeGuru==='server')pasangServer();
  else if(modeGuru==='buat'){$('bKeMasuk').onclick=()=>{modeGuru='masuk';showLogin()};$('bBuat').onclick=buatKelas;enter(['bGuru','bKelas','bPin','bPin2'],'bBuat')}
  else{$('gKeBuat').onclick=()=>{modeGuru='buat';showLogin()};$('gMasuk').onclick=()=>{const kode=$('gKode').value.trim().toUpperCase(),pin=$('gPin').value.trim();if(!kode)return showLogin('Isi kode kelas dulu.');openGuru(kode,pin)};enter(['gKode','gPin'],'gMasuk')}}
+function kotakServer(){const st=!API_URL?['🔌','Belum tersambung (mode lokal)','Data hanya tersimpan di perangkat ini.']:IS_DEMO()?['🧪','Server demo Lemburverse','Untuk mencoba. Gunakan Google Sheet sekolah sendiri agar data siswa milik sekolah.']:['✅','Google Sheet sekolah','Data kelas tersimpan di Google Sheet milik sekolah Anda.'];
+ return`<div class="srvbox"><span class="srvikon">${st[0]}</span><div><b>${st[1]}</b><div class="small">${st[2]}</div></div><button class="ghost" id="sAtur">⚙️ ${API_URL&&!IS_DEMO()?'Ubah':'Sambungkan Sheet sekolah'}</button></div>`}
+function formServer(){return`<h2 style="margin-top:0">⚙️ Sambungkan Google Sheet sekolah</h2>
+ <p>Dengan cara ini nilai siswa, kelas, dan bank soal tersimpan di <b>Google Sheet milik sekolah Anda sendiri</b>. <b>Tidak perlu coding</b>, cukup klik-klik sekitar 5 menit.</p>
+ <ol class="langkah"><li>Buka panduan, lalu klik <b>Buat salinan</b> Google Sheet Lemburverse ke Google Drive Anda.</li><li>Di Sheet salinan: <b>Ekstensi → Apps Script → Terapkan → Deployment baru → Aplikasi web → Siapa saja → Terapkan</b>, lalu <b>Izinkan</b>.</li><li>Salin <b>URL aplikasi web</b>, tempel di kotak di bawah, klik <b>Sambungkan</b>.</li></ol>
+ <div class="row"><a class="dl" href="${PANDUAN_URL}" target="_blank" rel="noopener">📘 Buka panduan bergambar</a></div>
+ <div class="form"><label for="sUrl">URL aplikasi web</label><input id="sUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${API_URL&&!IS_DEMO()?esc(API_URL):''}"></div>
+ <div class="fb" id="sFb"></div>
+ <div class="row"><button id="sCek">🔗 Sambungkan</button>${API_URL&&!IS_DEMO()?`<button class="ghost" id="sDemo">${DEMO_URL?'Kembali ke server demo':'Putuskan sambungan'}</button>`:''}<button class="ghost" id="sBatal">Kembali</button></div>`}
+function pasangServer(){$('sBatal').onclick=()=>{modeGuru='masuk';showLogin()};
+ if($('sDemo'))$('sDemo').onclick=()=>{try{localStorage.removeItem(SKEY)}catch(e){}API_URL=DEMO_URL;BANK=[];modeGuru='masuk';showLogin({ok:true,t:DEMO_URL?'Sekarang memakai server demo.':'Sambungan diputus. Game kembali ke mode lokal.'})};
+ const cek=async()=>{const f=$('sFb'),u=urlServer($('sUrl').value);
+  if(!u){f.className='fb bad';f.textContent='Alamat belum sesuai. Salin URL aplikasi web dari Apps Script, awalnya https://script.google.com/ dan akhirnya /exec.';return}
+  sibuk('sCek','Memeriksa…');
+  try{const r=await (await fetch(u+'?aksi=ping&t='+Date.now())).json();if(!r||!r.ok||!/Lemburverse/.test(r.pesan||''))throw 0;
+   try{localStorage.setItem(SKEY,u)}catch(e){}API_URL=u;modeGuru='buat';showLogin({ok:true,t:'✅ Tersambung ke Google Sheet sekolah. Sekarang buat kelas baru (atau masuk jika kelas sudah ada).'})}
+  catch(e){const b=$('sCek');if(b){b.disabled=false;b.textContent='🔗 Sambungkan'}f.className='fb bad';f.innerHTML='Server belum bisa dihubungi. Pastikan saat Deployment memilih <b>Aplikasi web</b> dan akses <b>Siapa saja</b>, lalu sudah klik <b>Izinkan</b>. Lihat panduan langkah 3–5.'}};
+ $('sCek').onclick=cek;$('sUrl').onkeydown=e=>{if(e.key==='Enter')cek()}}
 function sibuk(btn,teks){const b=$(btn);if(b){b.disabled=true;b.textContent=teks}}
 async function loginSiswa(){const nama=$('lNama').value.trim().replace(/\s+/g,' '),kelas=$('lKelas').value.trim().toUpperCase(),absen=$('lAbsen').value.trim(),kode=($('lKode').value.trim().toUpperCase()||(ONLINE()?'':'UMUM'));
  if(nama.length<3)return showLogin('Tulis nama lengkapmu dulu (minimal 3 huruf).');if(!kelas)return showLogin('Tulis kelasmu dulu, misalnya 9A.');
@@ -314,7 +348,7 @@ async function buatKelas(){const guru=$('bGuru').value.trim(),kelas=$('bKelas').
   <div class="row"><button id="kSalin">📋 Salin pesan untuk siswa</button><button class="alt" id="kMasuk">Masuk ke Dasbor ▶</button></div>`;
   $('kSalin').onclick=()=>salinTeks(pesanKelas(r.kode,r.kelas));$('kMasuk').onclick=()=>openGuru(r.kode,pin)}
  catch(e){showLogin('Gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.')}}
-const pesanKelas=(kode,kelas)=>`Assalamu'alaikum, anak-anak ${kelas}. Ayo belajar SPLDV lewat game Lemburverse!\nBuka: ${location.href.split('?')[0].split('#')[0]}\nPilih "Siswa", isi nama lengkap, kelas, dan kode kelas: ${kode}`;
+const pesanKelas=(kode,kelas)=>`Assalamu'alaikum, anak-anak ${kelas}. Ayo belajar SPLDV lewat game Lemburverse!\nBuka link ini: ${linkKelas(kode)}\nPilih "Siswa", isi nama lengkap dan kelas. Kode kelas: ${kode}`;
 async function salinTeks(t){try{await navigator.clipboard.writeText(t);toastIn('Pesan tersalin. Tempel di grup WhatsApp kelas.')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toastIn('Pesan tersalin.')}catch(e2){toastIn('Salin manual: '+t)}ta.remove()}}
 function toastIn(t){const g=document.body.classList.contains('gate');document.body.classList.remove('gate');toast(t);if(g)setTimeout(()=>document.body.classList.add('gate'),2300)}
 function masukSiswa(){document.body.classList.remove('gate');$('login').classList.remove('on');hud();drawPv();cekLencana();
@@ -614,7 +648,7 @@ function openArena(){const c=$('misCard'),sisa=4-coreDone();
 function startArena(){const qs=BANK.length?BANK.map(q=>Object.assign({},q)):shuffle(ARENA).slice(0,5).map(g=>g()).map(q=>({tipe:'cerita',teks:q.story,lx:q.lx,ly:q.ly,pre:q.pre||'',suf:q.suf||'',x:q.x,y:q.y,model:q.model,bahas:''}));
  qs.forEach(q=>{if(q.tipe==='pg'&&!q.order)q.order=shuffle([0,1,2,3])});A={qs,i:0,ans:[],done:false};renderArena()}
 const arenaVal=(q,v)=>q.pre==='Rp'?rp(+v):v+(q.suf?' '+q.suf:'');
-function kunciArena(q){return q.tipe==='cerita'?`${esc(q.lx)} <b>${arenaVal(q,q.x)}</b> dan ${esc(q.ly).toLowerCase()} <b>${arenaVal(q,q.y)}</b>`:q.tipe==='pg'?`<b>${esc(q.opsi[q.kunci])}</b>`:`<b>${arenaVal(q,q.jawab)}</b>`}
+function kunciArena(q){if(!punyaKunci(q))return'<i>belum termuat (periksa internet, lalu buka lagi)</i>';return q.tipe==='cerita'?`${esc(q.lx)} <b>${arenaVal(q,q.x)}</b> dan ${esc(q.ly).toLowerCase()} <b>${arenaVal(q,q.y)}</b>`:q.tipe==='pg'?`<b>${esc(q.opsi[q.kunci])}</b>`:`<b>${arenaVal(q,q.jawab)}</b>`}
 function renderArena(){const q=A.qs[A.i],c=$('misCard'),a=A.ans[A.i],last=A.i===A.qs.length-1,rev=A.done;
  const inp=(id,lab,val)=>`<label for="${id}">${esc(lab)}</label><div class="row" style="margin:0">${q.pre==='Rp'?'<span>Rp</span>':''}<input id="${id}" inputmode="none" autocomplete="off" ${a?`value="${esc(val)}" disabled`:''}>${q.pre!=='Rp'&&q.suf?`<span>${esc(q.suf)}</span>`:''}</div>`;
  let body=`<div class="story">${esc(q.teks)}</div>`;
@@ -623,20 +657,27 @@ function renderArena(){const q=A.qs[A.i],c=$('misCard'),a=A.ans[A.i],last=A.i===
  if(q.tipe==='pg')body+=`<div class="opts">${q.order.map(k=>`<button data-k="${k}" class="${a?(rev&&k===q.kunci?'pil-ok':(a.val===k?(a.ok?'pil-ok':'pil-no'):'')):''}" ${a?'disabled':''}>${esc(q.opsi[k])}</button>`).join('')}</div>`;
  let fb='';
  if(a&&!rev)fb=a.ok?'<div class="fb good">✅ Jawabanmu benar!</div>':'<div class="fb bad">❌ Jawabanmu belum tepat. Jawaban yang benar dan pembahasannya bisa kamu lihat setelah Arena selesai.</div>';
- if(a&&rev)fb=`<div class="fb ${a.ok?'good':'bad'}">${a.ok?'✅ Benar.':'❌ Belum tepat.'} <b>Jawaban yang benar:</b> ${kunciArena(q)}.<br><b>Pembahasan:</b> ${esc(q.bahas||bahasOtomatis(q))}</div>`;
+ if(a&&rev)fb=`<div class="fb ${a.ok?'good':'bad'}">${a.ok?'✅ Benar.':'❌ Belum tepat.'} <b>Jawaban yang benar:</b> ${kunciArena(q)}.<br><b>Pembahasan:</b> ${esc(q.bahas||(punyaKunci(q)?bahasOtomatis(q):'Pembahasan belum termuat.'))}</div>`;
  c.innerHTML=`${xbtn('aX')}<div class="arena-top"><span>⚔️ Soal ${A.i+1} dari ${A.qs.length}</span><span class="dots">${A.qs.map((_,k)=>`<i class="${A.ans[k]?(A.ans[k].ok?'ok':'no'):''}${k===A.i?' now':''}"></i>`).join('')}</span><span>${rev?'Pembahasan':'Soal terjawab: '+A.ans.filter(Boolean).length}</span></div>${body}
  ${a?fb:`${q.tipe!=='pg'?`${q.pre==='Rp'?'<p class="small">Tulis harga lengkap, misalnya 2500 atau 2.500.</p>':''}<p class="small">Ketuk kotak dulu, lalu isi dengan tombol angka. Periksa lagi sebelum menekan Cek, karena jawaban hanya dinilai sekali.</p>${padHTML(true)}`:'<p class="small">Pilih satu jawaban. Jawaban hanya dinilai sekali.</p>'}<div class="fb" id="fb"></div>`}
  <div class="row nav">${A.i>0?'<button class="ghost" id="aPrev">◀ Kembali</button>':''}${a?`<button id="aNext">${last?(rev?'Kembali ke hasil ✓':'Selesai, lihat nilai ✓'):'Lanjut ▶'}</button>`:'<span class="small">Jawab soal ini untuk bisa lanjut.</span>'}</div><div id="xKonfirm"></div>`;
  c.scrollTop=0;pasangX('aX',rev?null:'Keluar dari Arena? Jawaban di babak ini tidak disimpan.',()=>{rev?finishArena():$('mis').classList.remove('on')});
  if(A.i>0)$('aPrev').onclick=()=>{A.i--;renderArena()};
  if(a){$('aNext').onclick=()=>{if(last)return finishArena();A.i++;renderArena()};return}
- const simpan=(ok,o)=>{A.ans[A.i]=Object.assign({ok},o);angklung(ok?[784,1047]:[330,262]);renderArena()};
- if(q.tipe==='pg'){c.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>simpan(+b.dataset.k===q.kunci,{val:+b.dataset.k}));return}
+ const lokal=punyaKunci(q),idx=A.i;
+ const simpan=async(ok,jawab,o)=>{if(!lokal){const f=$('fb');if(f){f.className='fb';f.style.display='block';f.textContent='⏳ Memeriksa jawaban…'}c.querySelectorAll('.opts button,.ans2 input,.pad button').forEach(e=>e.disabled=true);
+   try{const r=await api('cekJawab',{kode:S.kode,id:q.id,jawab},true);if(!r.ok)throw r.pesan;ok=!!r.benar}
+   catch(e){if(!A||A.i!==idx)return;renderArena();const f2=$('fb');if(f2){f2.className='fb bad';f2.textContent=typeof e==='string'?e:'Gagal terhubung ke server. Periksa internet, lalu coba lagi.'}return}
+   if(!A||A.i!==idx)return}
+  A.ans[idx]=Object.assign({ok},o);angklung(ok?[784,1047]:[330,262]);renderArena()};
+ if(q.tipe==='pg'){c.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>simpan(lokal&&+b.dataset.k===q.kunci,{k:+b.dataset.k},{val:+b.dataset.k}));return}
  const go=()=>{const f=$('fb'),sx=$('ax').value,vx=num(sx);
-  if(q.tipe==='cerita'){const sy=$('ay').value,vy=num(sy);if(isNaN(vx)||isNaN(vy)){f.className='fb bad';f.textContent='Isi kedua kotak dengan angka dulu, ya.';return}simpan(vx===+q.x&&vy===+q.y,{sx,sy})}
-  else{if(isNaN(vx)){f.className='fb bad';f.textContent='Isi jawabannya dengan angka dulu, ya.';return}simpan(vx===+q.jawab,{sx})}};
+  if(q.tipe==='cerita'){const sy=$('ay').value,vy=num(sy);if(isNaN(vx)||isNaN(vy)){f.className='fb bad';f.textContent='Isi kedua kotak dengan angka dulu, ya.';return}simpan(lokal&&vx===+q.x&&vy===+q.y,{x:vx,y:vy},{sx,sy})}
+  else{if(isNaN(vx)){f.className='fb bad';f.textContent='Isi jawabannya dengan angka dulu, ya.';return}simpan(lokal&&vx===+q.jawab,{v:vx},{sx})}};
  bindPad(c,go);c.querySelectorAll('.ans2 input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});if(matchMedia('(pointer:fine)').matches){c.querySelectorAll('.ans2 input').forEach(i=>i.inputMode='decimal');$('ax').focus()}}
-function finishArena(){const benar=A.ans.filter(x=>x&&x.ok).length,sc=Math.round(benar/A.qs.length*100),ar=S.arena=S.arena||{best:0,last:0,tries:0};
+async function finishArena(){if(!A.done&&ONLINE()&&A.qs.some(q=>!punyaKunci(q))){$('misCard').innerHTML='<h2>⚔️ Arena selesai</h2><p>⏳ Menghitung nilai dan memuat pembahasan…</p>';
+  try{const r=await api('bahas',{kode:S.kode,ids:A.qs.map(q=>q.id)},true);if(r.ok)r.soal.forEach(s2=>{const q=A.qs.find(x=>String(x.id)===String(s2.id));if(q)Object.assign(q,s2,{order:q.order})})}catch(e){}}
+ const benar=A.ans.filter(x=>x&&x.ok).length,sc=Math.round(benar/A.qs.length*100),ar=S.arena=S.arena||{best:0,last:0,tries:0};
  const pertama=!A.done;
  if(pertama){A.done=true;const firstPass=sc>=75&&!S.done.arena;ar.tries++;ar.last=sc;ar.best=Math.max(ar.best,sc);A.gain=firstPass?150:Math.round(sc/5);if(sc>=75)S.done.arena=true;S.xp+=A.gain;save();hud();cekLencana()}
  $('misCard').innerHTML=`${xbtn('aXend')}<h2>${sc>=75?'🏆 Selamat, Jawara!':'💪 Arena Selesai, Terus Berlatih!'}</h2><div class="story" style="text-align:center"><div class="small">Nilai Arena Jawara</div><div style="font-size:64px;font-weight:800;line-height:1;color:${sc>=75?'var(--hijau)':'var(--merah)'}">${sc}</div><div class="small">Benar ${benar} dari ${A.qs.length} soal • KKTP 75</div></div>
@@ -802,7 +843,7 @@ async function openGuru(kode,pin){G=Object.assign(G,{kode,pin,tab:'nilai',cari:'
  $('login').classList.remove('on');$('guru').classList.add('on');$('guruCard').innerHTML='<h2>👩‍🏫 Dasbor Guru</h2><p>Memuat data kelas…</p>';
  const gagal=m=>{$('guru').classList.remove('on');tabLogin='guru';modeGuru='masuk';showLogin(m)};
  try{if(ONLINE()){const m=await api('masukGuru',{kode,pin},true);if(!m.ok)return gagal(m.pesan||'Kode kelas atau PIN guru salah.');G.info=m;
-   const r=await api('daftar',{kode,pin});G.rows=r.ok?r.data:[];G.bank=await muatBank(kode)}
+   const r=await api('daftar',{kode,pin});G.rows=r.ok?r.data:[];G.bank=await muatBank(kode,pin)}
   else{if(pin!==PIN_LOKAL)return gagal('PIN guru salah. Untuk mode lokal, PIN awalnya 1234.');G.info={guru:'Guru',kelas:kode};
    let R={};try{R=JSON.parse(localStorage.getItem(RKEY)||'{}')}catch(e){}G.rows=Object.values(R).filter(p=>kode==='*'||String(p.kode).toUpperCase()===kode);G.bank=bankLokal(kode)}}
  catch(e){return gagal('Gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.')}
@@ -831,20 +872,43 @@ function guruNilai(){const kelasList=[...new Set(G.rows.map(r=>String(r.kelas)))
   ${['nilai_pasar','nilai_loket','nilai_leuit','nilai_jembatan','rata_misi','nilai_arena'].map(k2=>`<td class="${+r[k2]>=75?'ok':+r[k2]>0?'no':''}">${+r[k2]||'–'}</td>`).join('')}<td>${r.salah_pahami}/${r.salah_rencana}/${r.salah_laksana}/${r.salah_periksa}</td><td class="small">${r.waktu?new Date(r.waktu).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'-'}</td></tr>`).join('')
   :`<tr><td colspan="14">Belum ada siswa di kelas ini. Bagikan kode kelas <b>${esc(G.kode)}</b> ke siswa (lihat tab Info Kelas).</td></tr>`}</tbody></table></div>
  <p class="small">Nilai hijau ≥ 75 (KKTP). Nilai misi diambil dari nilai terbaik siswa di misi itu.</p>
- <div class="row"><button id="gReload">🔄 Muat ulang</button><button class="alt" id="gCsv">⬇️ Unduh Excel (CSV)</button></div>`;
+ <div class="row"><button id="gReload">🔄 Muat ulang</button><button class="alt" id="gCsv">⬇️ Unduh Excel</button></div>`;
  $('gUrut').value=G.urut;$('gUrut').onchange=e=>{G.urut=e.target.value;guruNilai()};$('gKelas').onchange=e=>{G.kelas=e.target.value;guruNilai()};
  $('gCari').oninput=e=>{G.cari=e.target.value;clearTimeout(G.t);G.t=setTimeout(()=>{guruNilai();const i=$('gCari');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)};
  $('gReload').onclick=()=>openGuru(G.kode,G.pin);
- $('gCsv').onclick=()=>{const cols=['nama','kelas','absen','kode','xp','pangkat','misi_selesai','nilai_pasar','nilai_loket','nilai_leuit','nilai_jembatan','rata_misi','nilai_arena','salah_pahami','salah_rencana','salah_laksana','salah_periksa','lencana','waktu'];
-  const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  unduh(new Blob(['\ufeff'+cols.join(';')+'\n'+rows.map(r=>cols.map(c=>q(r[c])).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),'Nilai-Lemburverse-'+(G.kode==='*'?'semua':G.kode)+'.csv')}}
+ $('gCsv').onclick=()=>{const cols=[['nama','Nama'],['absen','No. absen'],['kelas','Kelas'],['kode','Kode kelas'],['xp','XP'],['pangkat','Pangkat'],['misi_selesai','Misi selesai'],['nilai_pasar','Nilai Pasar'],['nilai_loket','Nilai Loket'],['nilai_leuit','Nilai Leuit'],['nilai_jembatan','Nilai Jembatan'],['rata_misi','Rata-rata misi'],['nilai_arena','Nilai Arena'],['salah_pahami','Salah: Pahami'],['salah_rencana','Salah: Rencanakan'],['salah_laksana','Salah: Laksanakan'],['salah_periksa','Salah: Periksa'],['lencana','Lencana'],['waktu','Terakhir main']];
+  const isi=rows.map(r=>cols.map(([k])=>k==='waktu'&&r[k]?new Date(r[k]).toLocaleString('id-ID'):(r[k]===''||r[k]==null?'':(/^(xp|misi_selesai|nilai_|rata_|salah_|lencana|absen)/.test(k)&&!isNaN(+r[k])?+r[k]:String(r[k])))));
+  unduh(buatXlsx('Nilai '+(G.kode==='*'?'semua':G.kode),[['Nilai Lemburverse: Jawara SPLDV — '+(G.info.kelas||G.kode)+' ('+G.kode+')'],[],cols.map(c=>c[1]),...isi]),'Nilai-Lemburverse-'+(G.kode==='*'?'semua':G.kode)+'.xlsx')}}
+// pembuat file Excel (.xlsx) sederhana tanpa pustaka luar
+function buatXlsx(nama,data){const enc=new TextEncoder(),xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
+ const kol=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+ const lebar=data.reduce((m,r)=>Math.max(m,r.length),1);
+ const rowsXml=data.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>{const ref=kol(j)+(i+1),st=i===0?' s="1"':i===2?' s="2"':'';return v===''||v==null?'':typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('');
+ const cols='<cols>'+Array.from({length:lebar},(_,j)=>`<col min="${j+1}" max="${j+1}" width="${j===0?26:j===lebar-1?20:13}" customWidth="1"/>`).join('')+'</cols>';
+ const files={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+  '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+  'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xe(nama.replace(/[\\/?*\[\]:]/g,'').slice(0,31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+  'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+  'xl/styles.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+  'xl/worksheets/sheet1.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${rowsXml}</sheetData></worksheet>`};
+ const crcT=buatXlsx.t||(buatXlsx.t=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0}));
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+ const parts=[],pusat=[];let off=0;const u16=v=>[v&255,v>>>8&255],u32=v=>[v&255,v>>>8&255,v>>>16&255,v>>>24&255];
+ for(const [fn,txt] of Object.entries(files)){const n=enc.encode(fn),d=enc.encode(txt),c=crc(d);
+  const h=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0)]);
+  parts.push(h,n,d);pusat.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),n);off+=h.length+n.length+d.length}
+ const cdLen=pusat.reduce((s,a)=>s+a.length,0),n=Object.keys(files).length;
+ return new Blob([...parts,...pusat,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cdLen),...u32(off),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-function guruInfo(){const link=location.href.split('?')[0].split('#')[0];
+function guruInfo(){const link=linkKelas(G.kode);
  $('gBody').innerHTML=`<div class="story" style="text-align:center"><div class="small">Kode kelas untuk siswa</div><div class="kodebig">${esc(G.kode)}</div><div class="small">${esc(G.info.kelas||'')}</div></div>
- <p><b>Cara siswa masuk:</b> buka <b>${esc(link)}</b> atau aplikasi Lemburverse, pilih <b>Siswa</b>, lalu isi nama lengkap, kelas, dan kode kelas <b>${esc(G.kode)}</b>.</p>
- <div class="row"><button id="iSalin">📋 Salin pesan untuk grup WhatsApp</button></div>
+ <p><b>Cara siswa masuk:</b> bagikan link kelas di bawah. Siswa membuka link, memilih <b>Siswa</b>, lalu mengisi nama lengkap dan kelas. Kode kelas <b>${esc(G.kode)}</b> sudah terisi otomatis.</p>
+ <div class="linkbox">${esc(link)}</div>
+ <div class="row"><button id="iSalin">📋 Salin pesan untuk grup WhatsApp</button><button class="ghost" id="iLink">🔗 Salin link saja</button></div>
+ ${ONLINE()&&!IS_DEMO()?`<h3 style="margin-top:16px">Google Sheet sekolah</h3><p class="small">Semua data kelas tersimpan di Google Sheet milik Anda. Siswa tidak bisa membukanya.</p><div class="row"><button class="alt" id="iSheet">📄 Buka Google Sheet</button></div>`:IS_DEMO()?`<p class="small" style="margin-top:12px">🧪 Kelas ini memakai server demo. Untuk pemakaian sebenarnya, sambungkan Google Sheet sekolah (tombol ⚙️ di halaman masuk guru, lihat <a href="${PANDUAN_URL}" target="_blank" rel="noopener">panduan</a>).</p>`:''}
  ${ONLINE()?`<h3 style="margin-top:16px">Ganti PIN guru</h3><div class="form"><label for="pLama">PIN lama</label><input id="pLama" type="password" inputmode="numeric" maxlength="8"><label for="pBaru">PIN baru</label><input id="pBaru" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka"></div><div class="row"><button class="alt" id="pGanti">Ganti PIN</button></div><div class="fb" id="pFb"></div>`:'<p class="small">Mode lokal: PIN guru tetap 1234. Setelah Google Sheet tersambung, guru bisa membuat kelas dan PIN sendiri.</p>'}`;
- $('iSalin').onclick=()=>salinTeks(pesanKelas(G.kode,G.info.kelas||G.kode));
+ $('iSalin').onclick=()=>salinTeks(pesanKelas(G.kode,G.info.kelas||G.kode));$('iLink').onclick=()=>salinTeks(link);
+ if($('iSheet'))$('iSheet').onclick=async()=>{const w=window.open('','_blank');try{const r=await api('info',{kode:G.kode,pin:G.pin});if(r.ok&&r.url){if(w)w.location=r.url;else location.href=r.url}else{if(w)w.close();toast(r.pesan||'Link Sheet tidak tersedia.')}}catch(e){if(w)w.close();toast('Gagal terhubung ke server.')}};
  if(ONLINE())$('pGanti').onclick=async()=>{const f=$('pFb'),lama=$('pLama').value.trim(),baru=$('pBaru').value.trim();if(!/^\d{4,8}$/.test(baru)){f.className='fb bad';f.textContent='PIN baru harus 4–8 angka.';return}
   try{const r=await api('gantiPin',{kode:G.kode,pin:lama,pin_baru:baru},true);if(r.ok){G.pin=baru;f.className='fb good';f.textContent='✅ PIN berhasil diganti. Gunakan PIN baru saat masuk berikutnya.'}else{f.className='fb bad';f.textContent=r.pesan}}catch(e){f.className='fb bad';f.textContent='Gagal terhubung ke server.'}}}
 

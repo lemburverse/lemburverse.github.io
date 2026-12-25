@@ -1,10 +1,15 @@
 /**
  * Lemburverse: Jawara SPLDV — server Google Apps Script
  * Menyimpan kelas (kode + PIN guru), nilai & progres siswa, dan bank soal buatan guru
- * di Google Sheet ini. Pasang lewat: Ekstensi > Apps Script > tempel kode ini >
- * Terapkan > Deployment baru > Aplikasi web (Jalankan sebagai: Saya, Akses: Siapa saja).
+ * di Google Sheet ini. Guru TIDAK perlu mengubah kode apa pun:
+ * Terapkan > Deployment baru > Aplikasi web (Jalankan sebagai: Saya, Akses: Siapa saja)
+ * lalu tempel URL aplikasi web ke game (Guru > Sambungkan Google Sheet sekolah).
  */
-const SS = SpreadsheetApp.getActiveSpreadsheet();
+// Kosong = memakai Google Sheet tempat kode ini berada (template untuk sekolah).
+// Diisi ID Sheet hanya untuk server demo milik pembuat game.
+const SHEET_ID = '';
+const VERSI = '2.0';
+const SS = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
 const H_KELAS = ['kode', 'nama_guru', 'nama_kelas', 'pin_hash', 'dibuat'];
 const H_NILAI = ['kunci', 'kode', 'nama', 'kelas', 'absen', 'xp', 'pangkat', 'misi_selesai',
   'nilai_pasar', 'nilai_loket', 'nilai_leuit', 'nilai_jembatan', 'rata_misi', 'nilai_arena',
@@ -55,6 +60,20 @@ function ambilSoal_(kode) {
   if (!b.data) return [];
   try { return JSON.parse(b.data[1]) || []; } catch (e) { return []; }
 }
+// Soal untuk siswa: tanpa kunci jawaban dan pembahasan (kunci tetap di server)
+function soalSiswa_(q) {
+  const o = { id: q.id, tipe: q.tipe, teks: q.teks, pre: q.pre || '', suf: q.suf || '' };
+  if (q.tipe === 'cerita') { o.lx = q.lx; o.ly = q.ly; }
+  if (q.tipe === 'pg') o.opsi = q.opsi;
+  return o;
+}
+const angka_ = v => typeof v === 'number' ? v : Number(String(v).replace(/\./g, '').replace(',', '.'));
+function cocok_(q, j) {
+  j = j || {};
+  if (q.tipe === 'cerita') return angka_(j.x) === Number(q.x) && angka_(j.y) === Number(q.y);
+  if (q.tipe === 'pg') return Number(j.k) === Number(q.kunci);
+  return angka_(j.v) === Number(q.jawab);
+}
 
 function doGet(e) {
   const p = e.parameter || {}, a = p.aksi, kode = up_(p.kode);
@@ -63,7 +82,15 @@ function doGet(e) {
       const k = cariKelas_(kode);
       return out_(k ? { ok: true, guru: k.guru, kelas: k.kelas } : { ok: false, pesan: 'Kode kelas tidak ditemukan. Tanyakan lagi kode kelasnya ke gurumu.' });
     }
-    if (a === 'soal') return out_({ ok: true, soal: ambilSoal_(kode) });
+    if (a === 'soal') return out_({ ok: true, soal: ambilSoal_(kode).map(soalSiswa_) });
+    if (a === 'soalGuru') {
+      if (!cekPin_(kode, p.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
+      return out_({ ok: true, soal: ambilSoal_(kode) });
+    }
+    if (a === 'info') {
+      if (!cekPin_(kode, p.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
+      return out_({ ok: true, url: SHEET_ID ? '' : SS.getUrl() });
+    }
     if (a === 'progres') {
       const b = baris_('Nilai', H_NILAI, 'kunci', kunci_(kode, p.kelas, p.nama));
       return out_({ ok: true, progres: b.data ? b.data[H_NILAI.indexOf('progres')] : null });
@@ -77,7 +104,7 @@ function doGet(e) {
       if (!cekPin_(kode, p.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
       return out_({ ok: true, data: dataNilai_(kode) });
     }
-    return out_({ ok: true, pesan: 'Lemburverse API aktif' });
+    return out_({ ok: true, pesan: 'Lemburverse API aktif', versi: VERSI, demo: !!SHEET_ID });
   } catch (err) {
     return out_({ ok: false, pesan: 'Terjadi kesalahan di server: ' + err });
   }
@@ -109,9 +136,19 @@ function doPost(e) {
       sheet_('Kelas', H_KELAS).getRange(k.row, 4).setValue(hash_(String(d.pin_baru)));
       return out_({ ok: true });
     }
+    if (a === 'cekJawab') {
+      const q = ambilSoal_(kode).find(s => String(s.id) === String(d.id));
+      if (!q) return out_({ ok: false, pesan: 'Soal tidak ditemukan. Mungkin baru saja diubah guru.' });
+      return out_({ ok: true, benar: cocok_(q, d.jawab) });
+    }
+    if (a === 'bahas') {
+      const ids = (d.ids || []).map(String), semua = ambilSoal_(kode);
+      return out_({ ok: true, soal: semua.filter(s => ids.indexOf(String(s.id)) >= 0) });
+    }
     if (a === 'simpanSoal') {
       if (!cekPin_(kode, d.pin)) return out_({ ok: false, pesan: 'Kode kelas atau PIN guru salah.' });
-      const json = JSON.stringify(Array.isArray(d.soal) ? d.soal.slice(0, 60) : []);
+      const soal = (Array.isArray(d.soal) ? d.soal.slice(0, 60) : []).map((q, i) => Object.assign({}, q, { id: q.id || ('s' + Date.now() + i) }));
+      const json = JSON.stringify(soal);
       const b = baris_('Soal', H_SOAL, 'kode', kode);
       if (b.row) b.s.getRange(b.row, 2, 1, 2).setValues([[json, new Date()]]);
       else b.s.appendRow([kode, json, new Date()]);
@@ -131,4 +168,53 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('🎮 Lemburverse').addItem('Cara mengaktifkan server', 'panduan_').addToUi();
+  try { petunjuk_(); } catch (e) {}
+}
+// Membuat tab "Petunjuk" otomatis saat Sheet dibuka pertama kali
+function petunjuk_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss || ss.getSheetByName('Petunjuk')) return;
+  const awal = ss.getSheets()[0];
+  const s = awal.getLastRow() === 0 && ['Kelas', 'Nilai', 'Soal'].indexOf(awal.getName()) < 0 ? awal.setName('Petunjuk') : ss.insertSheet('Petunjuk', 0);
+  const baris = [
+    ['LEMBURVERSE: JAWARA SPLDV – Data Sekolah'], [''],
+    ['Cara mengaktifkan (sekali saja, TANPA coding):'],
+    ['1. Klik menu Ekstensi > Apps Script. Jangan ubah tulisan apa pun di sana.'],
+    ['2. Klik tombol biru Terapkan > Deployment baru > ikon roda gigi > Aplikasi web.'],
+    ['3. Pada "Yang memiliki akses" pilih Siapa saja, lalu klik Terapkan.'],
+    ['4. Klik Izinkan akses > pilih akun > Lanjutan > Buka Lemburverse Server (tidak aman) > Izinkan.'],
+    ['5. Klik Salin pada URL aplikasi web.'],
+    ['6. Buka game Lemburverse > tab Guru > Sambungkan Sheet sekolah > tempel URL > Sambungkan.'], [''],
+    ['Tab Kelas, Nilai, dan Soal dibuat otomatis oleh game. Jangan ubah nama tab dan baris judulnya.'],
+    ['Panduan bergambar: https://meyfanurisnaeni5-commits.github.io/lemburverse/panduan.html']
+  ];
+  s.getRange(1, 1, baris.length, 1).setValues(baris);
+  s.getRange('A1').setFontSize(16).setFontWeight('bold').setFontColor('#2e7d32');
+  s.getRange('A3').setFontWeight('bold');
+  s.setColumnWidth(1, 760);
+}
+function panduan_() {
+  const html = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial;font-size:14px;line-height:1.5">' +
+    '<p><b>Tidak perlu mengubah kode apa pun.</b></p><ol>' +
+    '<li>Klik menu <b>Ekstensi &gt; Apps Script</b>.</li>' +
+    '<li>Klik tombol biru <b>Terapkan &gt; Deployment baru</b>.</li>' +
+    '<li>Klik ikon roda gigi, pilih <b>Aplikasi web</b>.</li>' +
+    '<li>Pada <b>Yang memiliki akses</b>, pilih <b>Siapa saja</b>. Klik <b>Terapkan</b>.</li>' +
+    '<li>Klik <b>Izinkan akses</b>, pilih akun Anda, klik <b>Lanjutan</b>, lalu <b>Buka ... (tidak aman)</b>, lalu <b>Izinkan</b>.</li>' +
+    '<li>Klik <b>Salin</b> pada URL aplikasi web.</li>' +
+    '<li>Buka game Lemburverse &gt; <b>Guru</b> &gt; <b>Sambungkan Google Sheet sekolah</b>, tempel URL, klik <b>Sambungkan</b>.</li></ol></div>'
+  ).setWidth(460).setHeight(400);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Mengaktifkan server Lemburverse');
+}
+/** Opsional: menyiapkan tab Kelas, Nilai, Soal. */
+function siapkan() {
+  sheet_('Kelas', H_KELAS); sheet_('Nilai', H_NILAI); sheet_('Soal', H_SOAL);
+  const awal = SS.getSheetByName('Sheet1') || SS.getSheetByName('Sheet 1');
+  if (awal && SS.getSheets().length > 1) SS.deleteSheet(awal);
+  Logger.log('Siap: ' + SS.getUrl());
 }

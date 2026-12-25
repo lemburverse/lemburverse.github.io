@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panduan Guru: Menyambungkan Google Sheet Sekolah — Lemburverse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1d12;--paper:#fff8ea;--hijau:#2e7d32;--tanah:#8d5a2b;--emas:#f4b400;--merah:#c0392b;--biru:#1a73e8;--abu:#5f6368}
+*{box-sizing:border-box}
+body{margin:0;background:#1d3b2a;color:var(--ink);font:17px/1.6 "Baloo 2",system-ui,sans-serif}
+header{background:linear-gradient(135deg,#2e7d32,#1d3b2a);color:#fff;padding:28px 18px 34px;text-align:center}
+header h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.15}
+header p{margin:8px auto 0;max-width:640px;opacity:.92}
+main{max-width:760px;margin:-18px auto 40px;padding:0 14px}
+.card{background:var(--paper);border:4px solid var(--tanah);border-radius:20px;padding:18px 20px;margin-bottom:16px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.card h2{margin:0 0 6px;font-size:24px;line-height:1.2;display:flex;gap:10px;align-items:center}
+.no{flex:none;width:40px;height:40px;border-radius:50%;background:var(--hijau);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px}
+.ok{background:#dff3e0;border-left:6px solid var(--hijau);padding:8px 12px;border-radius:10px}
+.awas{background:#fff3e0;border-left:6px solid #ef6c00;padding:8px 12px;border-radius:10px}
+.tombol{display:inline-block;background:var(--hijau);color:#fff;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:12px;border:0;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #1b5e20}
+.tombol.alt{background:var(--tanah);box-shadow:0 4px 0 #5d3a1a}
+.tombol[aria-disabled=true]{background:#9e9e9e;box-shadow:none;cursor:not-allowed}
+ol.kecil{padding-left:22px;margin:6px 0}ol.kecil li{margin:3px 0}
+b.ui{background:#fff;border:1px solid #d6c3a0;border-radius:6px;padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+html,body{overflow-x:hidden}
+/* tiruan layar */
+.layar{background:#fff;border:2px solid #dadce0;border-radius:12px;margin:12px 0 4px;overflow:hidden;font:14px/1.4 Arial,sans-serif;color:#202124}
+.bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid #dadce0;background:#f8f9fa;flex-wrap:wrap}
+.menu span{padding:2px 8px;border-radius:4px}.menu .on{background:#e8f0fe;outline:2px solid var(--biru)}
+.isi{padding:12px}
+.dd{border:1px solid #dadce0;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);display:inline-block;min-width:200px;background:#fff}
+.dd div{padding:7px 14px}.dd .on{background:#e8f0fe;outline:2px solid var(--biru)}
+.gbtn{display:inline-block;background:var(--biru);color:#fff;border-radius:18px;padding:6px 16px;font-weight:700}
+.gbtn.o{background:#fff;color:var(--biru);border:1px solid #dadce0}
+.sorot{outline:3px solid #ef6c00;outline-offset:2px;border-radius:6px}
+.dlg{max-width:380px;margin:4px auto;border:1px solid #dadce0;border-radius:10px;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.dlg h4{margin:0 0 8px;font-size:16px}
+.fld{border:1px solid #dadce0;border-radius:6px;padding:6px 8px;margin:4px 0 8px;color:#5f6368}
+.cap{font-size:13px;color:#5f6368;text-align:center;margin-top:2px}
+.url{font-family:monospace;font-size:12px;background:#f1f3f4;border-radius:6px;padding:6px 8px;overflow-wrap:anywhere}
+details{background:#fff;border:2px solid #d6c3a0;border-radius:12px;padding:8px 12px;margin:8px 0}
+summary{font-weight:700;cursor:pointer}
+footer{text-align:center;color:#cfe3d3;font-size:14px;padding:0 0 30px}
+a{color:#1b5e20}
+</style>
+</head>
+<body>
+<header>
+ <h1>📘 Panduan Guru<br>Menyambungkan Google Sheet Sekolah</h1>
+ <p>Agar nilai siswa, kelas, dan bank soal tersimpan di <b>Google Sheet milik sekolah Anda sendiri</b>. Tidak perlu coding, cukup klik-klik sekitar <b>5 menit</b>, dan hanya dilakukan <b>sekali</b>.</p>
+</header>
+<main>
+
+<section class="card">
+ <h2>🧭 Sebelum mulai</h2>
+ <ul>
+  <li>Siapkan <b>laptop atau komputer</b> dengan akun Google (Gmail). Langkah ini lebih mudah di laptop daripada di HP.</li>
+  <li>Satu Google Sheet bisa dipakai untuk <b>banyak kelas</b>. Anda tidak perlu mengulang panduan ini untuk setiap kelas.</li>
+  <li>Data siswa hanya bisa dibuka oleh Anda. Siswa hanya mengirim nilai lewat game, tidak bisa membuka Sheet.</li>
+ </ul>
+ <div class="awas">💡 Jika memakai akun sekolah (misalnya <b>belajar.id</b>) dan muncul pesan "tidak diizinkan", gunakan akun <b>Gmail pribadi</b>. Beberapa admin sekolah membatasi aplikasi web.</div>
+</section>
+
+<section class="card">
+ <h2><span class="no">1</span>Buat salinan Google Sheet Lemburverse</h2>
+ <p>Klik tombol di bawah. Google akan bertanya "Salin dokumen?". Klik <b class="ui">Buat salinan</b>. Sheet salinan ini milik Anda.</p>
+ <p><a class="tombol" id="tTemplate" href="#" target="_blank" rel="noopener">📄 Buat salinan Google Sheet</a></p>
+ <div class="layar"><div class="isi"><div class="dlg"><h4>Salin dokumen?</h4><div class="fld">Nama: Salinan dari Lemburverse – Data Sekolah</div><div style="text-align:right"><span class="gbtn sorot">Buat salinan</span></div></div></div></div>
+ <div class="cap">Yang muncul setelah tombol diklik</div>
+</section>
+
+<section class="card">
+ <h2><span class="no">2</span>Buka Apps Script</h2>
+ <p>Di Sheet salinan, klik menu <b class="ui">Ekstensi</b> lalu <b class="ui">Apps Script</b>. Tab baru akan terbuka. <b>Jangan ubah tulisan apa pun di sana.</b></p>
+ <div class="layar"><div class="bar menu"><span>File</span><span>Edit</span><span>Lihat</span><span>Sisipkan</span><span>Format</span><span>Data</span><span class="on">Ekstensi</span><span>Bantuan</span></div>
+  <div class="isi" style="display:flex;justify-content:center"><div class="dd"><div>Add-on</div><div>Makro</div><div class="on">Apps Script</div></div></div></div>
+ <div class="cap">Menu Ekstensi di bagian atas Google Sheet</div>
+</section>
+
+<section class="card">
+ <h2><span class="no">3</span>Terapkan sebagai aplikasi web</h2>
+ <ol class="kecil">
+  <li>Klik tombol biru <b class="ui">Terapkan</b> di kanan atas, lalu <b class="ui">Deployment baru</b>.</li>
+  <li>Klik ikon <b class="ui">⚙️ roda gigi</b> di samping "Pilih jenis", lalu pilih <b class="ui">Aplikasi web</b>.</li>
+  <li>Pada <b>Jalankan sebagai</b>: biarkan <b class="ui">Saya</b>.</li>
+  <li>Pada <b>Yang memiliki akses</b>: pilih <b class="ui">Siapa saja</b>. <i>(Ini supaya HP siswa bisa mengirim nilai. Sheet Anda tetap tidak bisa dibuka orang lain.)</i></li>
+  <li>Klik <b class="ui">Terapkan</b>.</li>
+ </ol>
+ <div class="layar"><div class="bar" style="justify-content:space-between"><b>Lemburverse Server</b><span class="gbtn sorot">Terapkan ▾</span></div>
+  <div class="isi"><div class="dlg"><h4>Deployment baru</h4>
+   <div>Pilih jenis <span class="sorot">⚙️</span> → <b>Aplikasi web</b></div>
+   <div style="margin-top:8px">Jalankan sebagai</div><div class="fld">Saya (email Anda)</div>
+   <div>Yang memiliki akses</div><div class="fld sorot" style="color:#202124">Siapa saja</div>
+   <div style="text-align:right"><span class="gbtn o">Batal</span> <span class="gbtn">Terapkan</span></div></div></div></div>
+</section>
+
+<section class="card">
+ <h2><span class="no">4</span>Beri izin (sekali saja)</h2>
+ <ol class="kecil">
+  <li>Klik <b class="ui">Izinkan akses</b>, lalu pilih akun Google Anda.</li>
+  <li>Jika muncul <b>"Google belum memverifikasi aplikasi ini"</b>, klik <b class="ui">Lanjutan</b>, lalu <b class="ui">Buka Lemburverse Server (tidak aman)</b>.</li>
+  <li>Klik <b class="ui">Izinkan</b>.</li>
+ </ol>
+ <div class="ok">✅ Peringatan "tidak aman" itu normal untuk aplikasi yang dibuat sendiri dan tidak dijual di toko Google. Izin ini hanya membuat Sheet <b>Anda sendiri</b> bisa diisi oleh game.</div>
+ <div class="layar"><div class="isi"><div class="dlg"><h4>⚠️ Google belum memverifikasi aplikasi ini</h4><p style="margin:0 0 8px;color:#5f6368">Aplikasi ini meminta akses ke informasi sensitif di Akun Google Anda.</p><div><span class="sorot" style="color:var(--biru)">Lanjutan</span></div><div style="margin-top:6px;color:var(--biru);text-decoration:underline">Buka Lemburverse Server (tidak aman)</div></div></div></div>
+</section>
+
+<section class="card">
+ <h2><span class="no">5</span>Salin URL aplikasi web</h2>
+ <p>Setelah selesai, muncul kotak <b>"Deployment berhasil diperbarui"</b>. Pada bagian <b>Aplikasi web</b>, klik <b class="ui">Salin</b>.</p>
+ <div class="layar"><div class="isi"><div class="dlg"><h4>Deployment baru</h4><div>Aplikasi web</div><div class="url">https://script.google.com/macros/s/AKfycb…/exec</div><div style="text-align:right;margin-top:6px"><span class="gbtn o sorot">Salin</span> <span class="gbtn">Selesai</span></div></div></div></div>
+ <div class="awas">📝 Simpan URL ini (misalnya kirim ke WhatsApp sendiri). Jika nanti memakai laptop/HP lain, cukup tempel URL yang sama.</div>
+</section>
+
+<section class="card">
+ <h2><span class="no">6</span>Tempel di game</h2>
+ <ol class="kecil">
+  <li>Buka game Lemburverse, pilih tab <b class="ui">👩‍🏫 Guru</b>.</li>
+  <li>Klik <b class="ui">⚙️ Sambungkan Sheet sekolah</b>.</li>
+  <li>Tempel URL di kotak <b>URL aplikasi web</b>, lalu klik <b class="ui">🔗 Sambungkan</b>.</li>
+  <li>Muncul tanda <b>✅ Google Sheet sekolah</b>. Isi nama guru, nama kelas, dan PIN, lalu klik <b class="ui">Buat Kelas</b>.</li>
+ </ol>
+ <p><a class="tombol alt" href="game.html">🎮 Buka game Lemburverse</a></p>
+</section>
+
+<section class="card">
+ <h2><span class="no">7</span>Bagikan link kelas ke siswa</h2>
+ <p>Di dasbor guru, buka tab <b class="ui">ℹ️ Info Kelas</b>, lalu klik <b class="ui">📋 Salin pesan untuk grup WhatsApp</b>. Tempel di grup kelas.</p>
+ <p>Siswa cukup membuka link itu, memilih <b>Siswa</b>, lalu mengisi nama dan kelas. Kode kelas sudah terisi otomatis dan nilainya langsung masuk ke Google Sheet Anda.</p>
+ <div class="ok">🎉 Selesai! Mulai sekarang Anda bisa melihat nilai di dasbor, mengunduh Excel, membuat soal sendiri di <b>Bank Soal</b>, dan membuka Google Sheet lewat tombol <b class="ui">📄 Buka Google Sheet</b> di tab Info Kelas.</div>
+</section>
+
+<section class="card">
+ <h2>❓ Pertanyaan yang sering muncul</h2>
+ <details><summary>Apakah siswa bisa melihat nilai temannya atau kunci jawaban?</summary><p>Tidak. Dasbor dan unduhan nilai hanya terbuka dengan kode kelas dan PIN guru. Kunci jawaban soal buatan guru tetap di Google Sheet. Jawaban siswa diperiksa oleh server, dan pembahasan baru muncul setelah Arena selesai.</p></details>
+ <details><summary>Muncul pesan "Server belum bisa dihubungi".</summary><p>Ulangi langkah 3. Pastikan memilih jenis <b>Aplikasi web</b> dan akses <b>Siapa saja</b>, lalu klik <b>Izinkan</b> sampai selesai. Pastikan URL yang ditempel berakhiran <b>/exec</b>.</p></details>
+ <details><summary>Bagaimana jika ganti laptop atau HP?</summary><p>Buka game, tab Guru, klik ⚙️ Sambungkan Sheet sekolah, lalu tempel URL yang sama. Semua kelas dan nilai tetap ada karena tersimpan di Google Sheet.</p></details>
+ <details><summary>Apakah perlu mengulang panduan untuk setiap kelas?</summary><p>Tidak. Setelah tersambung, cukup klik <b>Buat Kelas Baru</b> untuk kelas lain. Setiap kelas punya kode dan PIN sendiri.</p></details>
+ <details><summary>Lupa PIN guru?</summary><p>PIN bisa diganti di tab Info Kelas selama Anda masih ingat PIN lama. Jika lupa, buat kelas baru. Data kelas lama tetap tersimpan di Google Sheet (tab <b>Nilai</b>).</p></details>
+ <details><summary>Apakah Google Sheet boleh diedit langsung?</summary><p>Boleh dibaca dan diunduh kapan saja. Sebaiknya jangan mengubah nama tab <b>Kelas</b>, <b>Nilai</b>, dan <b>Soal</b> beserta baris judulnya, karena dipakai oleh game.</p></details>
+</section>
+</main>
+<footer>Lemburverse: Jawara SPLDV • Butuh bantuan? WhatsApp <a style="color:#fff" href="https://wa.me/6285722624060">0857-2262-4060</a></footer>
+<script>
+// Alamat Google Sheet template (diisi pembuat game). Tautan /copy langsung membuka "Buat salinan".
+const TEMPLATE_ID='';
+const t=document.getElementById('tTemplate');
+if(TEMPLATE_ID)t.href='https://docs.google.com/spreadsheets/d/'+TEMPLATE_ID+'/copy';
+else{t.setAttribute('aria-disabled','true');t.removeAttribute('target');t.textContent='📄 Link salinan segera tersedia';t.onclick=e=>e.preventDefault()}
+</script>
+</body>
+</html>
