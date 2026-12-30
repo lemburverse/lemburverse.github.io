@@ -303,7 +303,7 @@ function showLogin(msg){document.body.classList.add('gate');['start','mis','kita
   <div class="row"><button id="lMasuk">Masuk sebagai Siswa ▶</button></div>`
  :modeGuru==='server'?formServer():modeGuru==='buat'?`${kotakServer()}<p><b>Buat kelas baru.</b> Kode kelas akan dibuat otomatis. Bagikan kode itu ke siswa, dan simpan PIN untuk masuk ke dasbor.</p>
   <div class="form"><label for="bGuru">Nama guru</label><input id="bGuru" maxlength="60" placeholder="contoh: Meyfa Nur Isnaeni, S.Pd." autocomplete="off">
-  <label for="bKelas">Nama kelas</label><input id="bKelas" maxlength="60" placeholder="tulis nama kelasmu SMP Budi Bakti Utama" autocomplete="off">
+  <label for="bKelas">Nama kelas</label><input id="bKelas" maxlength="60" placeholder="contoh: Kelas A, SMP Budi Bakti Utama" autocomplete="off">
   <label for="bPin">PIN guru</label><input id="bPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 angka" autocomplete="new-password">
   <label for="bPin2">Ulangi PIN</label><input id="bPin2" type="password" inputmode="numeric" maxlength="8" placeholder="ketik lagi PIN-nya" autocomplete="new-password"></div>
   ${ONLINE()?'':'<p class="small">Membuat kelas sendiri memerlukan Google Sheet yang tersambung. Saat ini game masih mode lokal.</p>'}
